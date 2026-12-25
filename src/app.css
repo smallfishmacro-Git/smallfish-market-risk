@@ -1,0 +1,6 @@
+/* What only the Market risk page has. Everything shared is in taillight/taillight.css. */
+.regime-map { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; align-items: center; }
+.regime-map > .tl-sub { padding: 5px 0; }
+.regime-cell { display: flex; align-items: center; gap: 9px; height: 50px; border-top: 1.5px solid var(--tl-row); font-size: 15px; font-weight: 600; color: var(--tl-quiet); }
+.regime-cell.on { color: var(--tl-text); font-size: 17px; font-weight: 780; font-stretch: 106%; letter-spacing: -0.012em; }
+.tl-table th > button { font-weight: inherit; }
