@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo } from "react";
 import { BT_HORIZONS, TF_LIST, alignIndicatorToDaily, computeBacktest, computeRiskRegime, sliceByTf } from "./logic.js";
 import { EquityCurveChart, PairChart, RegimeChart, SimpleChart } from "./charts.jsx";
+import { useLatest } from "./latest.js";
 import { day } from "./taillight/tokens.js";
 import { Failure, Footer, Header, Item, KV, Lamp, Loading, Pill, Range, Section, Segmented, Signal, Stat, Stats } from "./taillight/ui.jsx";
 import { Key } from "./taillight/chart.jsx";
@@ -8,12 +9,16 @@ import { Key } from "./taillight/chart.jsx";
 // ═══════════════════════════════════════════════════════════════
 // API
 // ═══════════════════════════════════════════════════════════════
-const API = "/api/data";
-async function fetchData() {
-  const res = await fetch(API);
+const API = "/api/data", FILES = "https://raw.githubusercontent.com/smallfishmacro-Git/market-dashboard/main/data/datasets/";
+async function getJson(url, init) {
+  const res = await fetch(url, init);
   if (!res.ok) throw new Error(`API ${res.status}`);
   return res.json();
 }
+// force: Refresh, and the reload on return. /api/data then goes past the copy of the CDN; GitHub sends its file again only if it has changed.
+const getData = (force) => (force ? getJson(`${API}?force=true`, { cache: "no-store" }) : getJson(API));
+const getVixy = (force) => getJson(`${FILES}vixy.json`, force ? { cache: "no-cache" } : undefined);
+const getRisk = (force) => getJson(`${FILES}risk_regime.json`, force ? { cache: "no-cache" } : undefined);
 
 const pct = (v) => v == null ? "—" : `${(v * 100) >= 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
 const tone = (v) => v == null ? "dim" : v >= 0 ? "up" : "down";
@@ -459,55 +464,11 @@ function RiskRegimeView({ data, loading, error, onRetry }) {
 // Main App
 // ═══════════════════════════════════════════════════════════════
 export default function App() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [subTab, setSubTab] = useState("COMPOSITE SIGNAL");
-  const [vixyData, setVixyData] = useState(null);
-  const [vixyLoading, setVixyLoading] = useState(false);
-  const [vixyError, setVixyError] = useState(null);
-  const vixyFetched = useRef(false);
-  const [riskData, setRiskData] = useState(null);
-  const [riskLoading, setRiskLoading] = useState(false);
-  const [riskError, setRiskError] = useState(null);
-  const riskFetched = useRef(false);
-
-  const loadData = useCallback(async () => {
-    try { setLoading(true); setError(null); const d = await fetchData(); setData(d); }
-    catch (e) { setError(e.message); }
-    finally { setLoading(false); setRefreshing(false); }
-  }, []);
-
-  useEffect(() => { loadData(); }, [loadData]);
-
-  const loadVixy = useCallback(async () => {
-    if (vixyFetched.current) return;
-    vixyFetched.current = true;
-    try {
-      setVixyLoading(true); setVixyError(null);
-      const res = await fetch("https://raw.githubusercontent.com/smallfishmacro-Git/market-dashboard/main/data/datasets/vixy.json");
-      if (!res.ok) throw new Error(`API ${res.status}`);
-      setVixyData(await res.json());
-    } catch (e) { setVixyError(e.message); vixyFetched.current = false; }
-    finally { setVixyLoading(false); }
-  }, []);
-
-  useEffect(() => { if (subTab === "VIXY MODEL") loadVixy(); }, [subTab, loadVixy]);
-
-  const loadRisk = useCallback(async () => {
-    if (riskFetched.current) return;
-    riskFetched.current = true;
-    try {
-      setRiskLoading(true); setRiskError(null);
-      const res = await fetch("https://raw.githubusercontent.com/smallfishmacro-Git/market-dashboard/main/data/datasets/risk_regime.json");
-      if (!res.ok) throw new Error(`API ${res.status}`);
-      setRiskData(await res.json());
-    } catch (e) { setRiskError(e.message); riskFetched.current = false; }
-    finally { setRiskLoading(false); }
-  }, []);
-
-  useEffect(() => { if (subTab === "RISK REGIME") loadRisk(); }, [subTab, loadRisk]);
+  const { data, loading, error, refreshing, load } = useLatest(getData);
+  // two tabs have a file of their own, fetched once the tab is opened
+  const vixy = useLatest(getVixy, subTab === "VIXY MODEL"), risk = useLatest(getRisk, subTab === "RISK REGIME");
+  const refresh = () => { load(true); if (subTab === "VIXY MODEL") vixy.load(true); if (subTab === "RISK REGIME") risk.load(true); };
 
   const m = data?.metrics || {};
 
@@ -521,15 +482,15 @@ export default function App() {
           <span>S&P 500 <b className="tl-num">{m.spxPrice?.toLocaleString("en-US")}</b> <span className="tl-num">{m.spxChg >= 0 ? "+" : ""}{m.spxChg}%</span></span>
         </>}
         tabs={[["COMPOSITE SIGNAL", "Composite signal"], ["BACKTEST", "Backtest"], ["VIXY MODEL", "VIXY model"], ["RISK REGIME", "Risk regime"]]} tab={subTab} onTab={setSubTab}
-        updated={data?.computedAt} onRefresh={() => { setRefreshing(true); loadData(); }} refreshing={refreshing}
+        updated={data?.computedAt} onRefresh={refresh} refreshing={refreshing || vixy.refreshing || risk.refreshing}
       />
       <main className="tl-main">
         {loading ? <Loading>Fetching the market risk data</Loading>
-          : error ? <Failure onRetry={loadData}>The data service answered: {error}</Failure>
+          : error ? <Failure onRetry={() => load()}>The data service answered: {error}</Failure>
           : subTab === "COMPOSITE SIGNAL" ? <CompositeSignalView data={data} />
           : subTab === "BACKTEST" ? <BacktestView data={data} />
-          : subTab === "VIXY MODEL" ? <VixyModelView data={vixyData} loading={vixyLoading} error={vixyError} onRetry={() => { vixyFetched.current = false; loadVixy(); }} />
-          : <RiskRegimeView data={riskData} loading={riskLoading} error={riskError} onRetry={() => { riskFetched.current = false; loadRisk(); }} />}
+          : subTab === "VIXY MODEL" ? <VixyModelView data={vixy.data} loading={vixy.loading} error={vixy.error} onRetry={() => vixy.load()} />
+          : <RiskRegimeView data={risk.data} loading={risk.loading} error={risk.error} onRetry={() => risk.load()} />}
       </main>
       <Footer links={<><a href="https://smallfish-btd.vercel.app/" target="_blank" rel="noopener noreferrer">Buy the dip</a><a href="https://rates-regime.vercel.app/" target="_blank" rel="noopener noreferrer">Rates regime</a></>}>Data from Barchart, FRED and yfinance. Research on past prices, not advice.</Footer>
     </div>
