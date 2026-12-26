@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { BT_HORIZONS, TF_LIST, alignIndicatorToDaily, computeBacktest, computeRiskRegime, sliceByTf } from "./logic.js";
 import { EquityCurveChart, PairChart, RegimeChart, SimpleChart } from "./charts.jsx";
-import { useLatest } from "./latest.js";
+import { useLatest } from "./taillight/latest.js";
 import { day } from "./taillight/tokens.js";
 import { Failure, Footer, Header, Item, KV, Lamp, Loading, Pill, Range, Section, Segmented, Signal, Stat, Stats } from "./taillight/ui.jsx";
 import { Key } from "./taillight/chart.jsx";
