@@ -12,9 +12,10 @@ Research, forecast and decision live in the repository `market-dashboard`. This 
 | `drawdown_probabilities.json` | `compute_drawdown_probabilities_json.py` | chances of a fall, option prices |
 | `market_risk_center.json` | `compute_market_risk_center_json.py`, decisions in `market_risk_strategy.py` | Command center, instruments, indicators, scenarios |
 | `market_risk_evidence.json` | the same script | backtests, any day in the past, indicator history |
+| `short_the_rally.json` | `compute_short_the_rally_json.py` | Short the Rally 2.0 (`src/center/ShortTheRally.jsx`): the live hedge plus one rule, shown beside it. Nothing else reads this file |
 | `vixy.json`, `risk_regime.json`, `/api/data` | unchanged | Earlier models, header |
 
-The three scripts run in this order, because each reads the one before. Files come from `main`. A Vercel preview reads the branch of the same name in `market-dashboard` first (`vite.config.js`, `src/center/data.js`) and then `main`.
+The first three scripts run in this order, because each reads the one before. Files come from `main`. A Vercel preview reads the branch of the same name in `market-dashboard` first (`vite.config.js`, `src/center/data.js`) and then `main`.
 
 ## Code
 

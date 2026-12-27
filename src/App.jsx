@@ -13,7 +13,8 @@ import Playbook from "./center/Playbook.jsx";
 import Scenarios from "./center/Scenarios.jsx";
 import { Backtests, TimeMachine } from "./center/Evidence.jsx";
 import { Components, FromIndicators } from "./center/Indicators.jsx";
-import { getCenter, getDrawdown, getEvidence, getModel, getRisk, getVixy } from "./center/data.js";
+import { RallyRecord, RallyStudy, RallyToday } from "./center/ShortTheRally.jsx";
+import { getCenter, getDrawdown, getEvidence, getModel, getRally, getRisk, getVixy } from "./center/data.js";
 import { Ready } from "./center/ui.jsx";
 
 // ═══════════════════════════════════════════════════════════════
@@ -471,10 +472,11 @@ function RiskRegimeView({ data, loading, error, onRetry }) {
 // ═══════════════════════════════════════════════════════════════
 // Main App. Each tab has an address, such as /#hedges, and reads only the files it needs.
 // ═══════════════════════════════════════════════════════════════
-const TABS = [["NOW", "Command center"], ["CHANCES", "Chances of a fall"], ["HEDGES", "Hedging strategies"], ["EVIDENCE", "Evidence"], ["PLAYBOOK", "Strategy playbook"], ["INDICATORS", "Indicators"], ["SCENARIOS", "Scenarios"], ["EARLIER", "Earlier models"]];
+const TABS = [["NOW", "Command center"], ["CHANCES", "Chances of a fall"], ["HEDGES", "Hedging strategies"], ["RALLY", "Short the Rally"], ["EVIDENCE", "Evidence"], ["PLAYBOOK", "Strategy playbook"], ["INDICATORS", "Indicators"], ["SCENARIOS", "Scenarios"], ["EARLIER", "Earlier models"]];
 const VIEWS = {
   CHANCES: [["TODAY", "Today"], ["SIMILAR", "Similar forecasts"], ["TRUST", "Can I trust it?"]],
   HEDGES: [["CHOOSE", "What to buy or sell"], ["COMPARE", "Compare instruments"]],
+  RALLY: [["TODAY", "Today"], ["RECORD", "Against version 1.0"], ["STUDY", "What was tested"]],
   EVIDENCE: [["BACKTESTS", "Backtests"], ["TIME", "Any day in the past"], ["HEDGES", "Every hedge"], ["SIMILAR", "Days like today"], ["TESTS", "Tests and limits"]],
   EARLIER: [["COMPOSITE", "Composite signal"], ["BACKTEST", "Backtest"], ["VIXY", "VIXY model"], ["REGIME", "Risk regime"]],
 };
@@ -495,15 +497,17 @@ export default function App() {
   const model = useLatest(getModel, at("NOW", "INDICATORS", "EVIDENCE/TIME", "EVIDENCE/HEDGES", "EVIDENCE/SIMILAR", "EVIDENCE/TESTS"));
   const chances = useLatest(getDrawdown, at("CHANCES", "HEDGES", "PLAYBOOK", "EVIDENCE/TIME"));
   const evidence = useLatest(getEvidence, at("EVIDENCE/BACKTESTS", "EVIDENCE/TIME", "INDICATORS"));
+  const rally = useLatest(getRally, at("RALLY"));
   const vixy = useLatest(getVixy, at("EARLIER/VIXY")), risk = useLatest(getRisk, at("EARLIER/REGIME"));
-  const main = { NOW: center, CHANCES: chances, HEDGES: center, PLAYBOOK: center, INDICATORS: center, SCENARIOS: center, EVIDENCE: view === "BACKTESTS" || view === "TIME" ? evidence : model }[tab] || health;
-  const used = [health, ...[center, model, chances, evidence, vixy, risk].filter((x) => x.data || x.error)];
+  const main = { NOW: center, CHANCES: chances, HEDGES: center, PLAYBOOK: center, INDICATORS: center, SCENARIOS: center, RALLY: rally, EVIDENCE: view === "BACKTESTS" || view === "TIME" ? evidence : model }[tab] || health;
+  const used = [health, ...[center, model, chances, evidence, rally, vixy, risk].filter((x) => x.data || x.error)];
   const m = health.data?.metrics || {}, old = { loading: health.loading, error: health.error };
 
   const page = {
     NOW: () => <Ready dated of={center} need={(d) => d.action && d.triggers} waiting="Reading today's decision">{(d) => <CommandCenter d={d} model={model} go={go} />}</Ready>,
     CHANCES: () => <Ready of={chances} need={(d) => d.matrix} waiting="Reading the forecasts">{(d) => view === "SIMILAR" ? <SimilarForecasts data={d} /> : view === "TRUST" ? <Confidence data={d} /> : <Chances data={d} />}</Ready>,
     HEDGES: () => view === "COMPARE" ? <Ready of={chances} need={(d) => d.study} waiting="Reading the tests of the instruments">{(d) => <Compare data={d} />}</Ready> : <Ready of={center} need={(d) => d.instruments} waiting="Reading prices and sizes">{(d) => chances.loading && !chances.data && !chances.error ? <Loading>Reading option prices</Loading> : <Strategies d={d} f={chances.data} />}</Ready>,
+    RALLY: () => <Ready of={rally} need={(d) => d.now && d.study?.tests} waiting="Reading Short the Rally 2.0">{(d) => view === "RECORD" ? <RallyRecord d={d} /> : view === "STUDY" ? <RallyStudy d={d} /> : <RallyToday d={d} />}</Ready>,
     EVIDENCE: () => view === "BACKTESTS" ? <Ready of={evidence} need={(e) => e.tables} waiting="Reading the backtests">{(e) => <Backtests e={e} />}</Ready>
       : view === "TIME" ? <Ready of={evidence} need={(e) => e.daily} waiting="Reading the history">{(e) => <Ready of={model} need={(d) => d.series} waiting="Reading the scores">{(d) => <TimeMachine e={e} m={d} f={chances.data} />}</Ready>}</Ready>
       : <Ready of={model} need={(d) => d.study} waiting="Reading past hedges">{(d) => view === "HEDGES" ? <PastHedges data={d} /> : view === "SIMILAR" ? <SimilarDays data={d} /> : <Tests data={d} />}</Ready>,
