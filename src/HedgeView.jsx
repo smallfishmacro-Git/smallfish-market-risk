@@ -16,17 +16,17 @@ const FALL = { 21: "5%", 42: "7.5%", 63: "10%" };
 const REGIMES = ["Low", "Moderate", "Elevated", "High", "Extreme"], CUTS = ["0 to 20", "20 to 50", "50 to 80", "80 to 90", "90 to 100"];
 
 const dash = "—", minus = (s) => s.replace("-", "−");
-const num = (v, d = 0) => v == null ? dash : minus(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
+export const num = (v, d = 0) => v == null ? dash : minus(v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 /** Percent from a share (0.05), signed. */
-const pct = (v, d = 1) => v == null ? dash : `${v > 0 ? "+" : ""}${num(v * 100, d)}%`;
+export const pct = (v, d = 1) => v == null ? dash : `${v > 0 ? "+" : ""}${num(v * 100, d)}%`;
 /** Percent from a number that is in percent already. */
-const pc = (v, d = 1) => v == null ? dash : `${num(v, d)}%`;
-const signed = (v, d = 1) => v == null ? dash : `${v > 0 ? "+" : ""}${pc(v, d)}`;
-const tone = (v) => v == null ? "dim" : v >= 0 ? "up" : "down";
-const share = (v) => `${Math.round(v * 100)}%`;
+export const pc = (v, d = 1) => v == null ? dash : `${num(v, d)}%`;
+export const signed = (v, d = 1) => v == null ? dash : `${v > 0 ? "+" : ""}${pc(v, d)}`;
+export const tone = (v) => v == null ? "dim" : v >= 0 ? "up" : "down";
+export const share = (v) => `${Math.round(v * 100)}%`;
 
 /** On a phone the answer comes before the chart. */
-function useNarrow(limit = 700) {
+export function useNarrow(limit = 700) {
   const [narrow, setNarrow] = useState(window.innerWidth < limit);
   useEffect(() => {
     const f = () => setNarrow(window.innerWidth < limit);
@@ -36,7 +36,7 @@ function useNarrow(limit = 700) {
   return narrow;
 }
 
-function Table({ names, left = [], tight, children }) {
+export function Table({ names, left = [], tight, children }) {
   return (
     <div className="tl-scroll"><table className={`tl-table${tight ? " tight" : ""}`}>
       <thead><tr>{names.map((h, i) => <th key={h} scope="col" className={i === 0 || left.includes(h) ? undefined : "r"}>{h}</th>)}</tr></thead>
@@ -126,9 +126,9 @@ function Today({ data }) {
             <KV label={`With VVIX, 7 days: ${num(corr.vvix, 2)}`} sub="Above 0">{yes(corr.vvix > 0)}</KV>
             <KV label={`With gold, 50 days: ${num(corr.gold, 2)}`} sub="Above 0.65">{yes(corr.gold > 0.65)}</KV>
           </Section>
-          <Section title="With which instrument?" note="The results on this page are for short index futures. This is general information, not advice.">
+          <Section title="With which instrument?" note="The results on this page are for short index futures. The tab Drawdown probabilities & hedge strategies compares all instruments. This is general information, not advice.">
             <KV label="Short index future or fewer stocks" sub="What was tested. Cheapest, but gives up gains if the market rises">Tested</KV>
-            <KV label="Put options" sub="Bought every month they lost 6.8% of the insured amount a year from 1996 to 2026. Bought at 50 or more they roughly broke even from 2012, not before">Costly</KV>
+            <KV label="Put options" sub="Bought at any time they lost 5% to 8% of the insured amount a year from 2008 to 2025, at real prices. Bought only while a hedge signal was on they roughly broke even">Costly</KV>
             <KV label="Inverse and VIX funds" sub="They lose value when held for weeks, so results will be worse than shown here">Short holds only</KV>
           </Section>
         </div>
@@ -162,7 +162,6 @@ function Indicators({ data }) {
       <div className="tl-stack">
         <Section title="What drives the risk score" aside={<Segmented ariaLabel="Horizon" options={HORIZONS} value={h} onChange={setH} />} note="Bars to the right push the risk above an average day, bars to the left pull it below.">
           {Object.entries(r.drive).map(([k, x]) => <KV key={k} label={k} sub={{ Volatility: "Size of recent swings, and the VIX", Trend: "Momentum, distance from the 200-day average and from the high", Breadth: "Advancing against declining stocks" }[k]}><span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}><Bar value={x} max={most} lit={x > 0} /><b className="tl-num" style={{ minWidth: 44, textAlign: "right" }}>{x > 0 ? "+" : ""}{num(x, 2)}</b></span></KV>)}
-          <KV label={`Chance of a ${FALL[h]} fall within ${HORIZONS.find((o) => o[0] === h)[1]}`} sub={`Usual frequency ${pc(reg.base, 0)}`}><b>{share(r.prob)}</b></KV>
         </Section>
         <Section title="Risk regimes" sub={`${HORIZONS.find((o) => o[0] === h)[1]}, 1981 to 2026`} note="Each year was scored by a model that had seen only earlier years. The score separates calm from rough periods. It says little about the direction.">
           <Table names={["Regime", "Score", `${FALL[h]} fall followed`, "Average return", "Share of days"]} left={["Score"]}>
