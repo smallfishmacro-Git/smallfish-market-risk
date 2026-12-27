@@ -1,28 +1,32 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BT_HORIZONS, TF_LIST, alignIndicatorToDaily, computeBacktest, computeRiskRegime, sliceByTf } from "./logic.js";
 import { EquityCurveChart, PairChart, RegimeChart, SimpleChart } from "./charts.jsx";
 import { useLatest } from "./taillight/latest.js";
 import { day } from "./taillight/tokens.js";
 import { Failure, Footer, Header, Item, KV, Lamp, Loading, Pill, Range, Section, Segmented, Signal, Stat, Stats } from "./taillight/ui.jsx";
 import { Key } from "./taillight/chart.jsx";
-import HedgeView from "./HedgeView.jsx";
-import DrawdownView from "./DrawdownView.jsx";
+import { PastHedges, RiskDrivers, ScoreParts, SimilarDays, Tests } from "./HedgeView.jsx";
+import { Chances, Compare, Confidence, SimilarForecasts } from "./DrawdownView.jsx";
+import CommandCenter from "./center/CommandCenter.jsx";
+import Strategies from "./center/Strategies.jsx";
+import Playbook from "./center/Playbook.jsx";
+import Scenarios from "./center/Scenarios.jsx";
+import { Backtests, TimeMachine } from "./center/Evidence.jsx";
+import { Components, FromIndicators } from "./center/Indicators.jsx";
+import { getCenter, getDrawdown, getEvidence, getModel, getRisk, getVixy } from "./center/data.js";
+import { Ready } from "./center/ui.jsx";
 
 // ═══════════════════════════════════════════════════════════════
 // API
 // ═══════════════════════════════════════════════════════════════
-const API = "/api/data", FILES = "https://raw.githubusercontent.com/smallfishmacro-Git/market-dashboard/main/data/datasets/";
+const API = "/api/data";
 async function getJson(url, init) {
   const res = await fetch(url, init);
   if (!res.ok) throw new Error(`API ${res.status}`);
   return res.json();
 }
-// force: Refresh, and the reload on return. /api/data then goes past the copy of the CDN; GitHub sends its file again only if it has changed.
+// force: Refresh, and the reload on return. /api/data then goes past the copy of the CDN.
 const getData = (force) => (force ? getJson(`${API}?force=true`, { cache: "no-store" }) : getJson(API));
-const getVixy = (force) => getJson(`${FILES}vixy.json`, force ? { cache: "no-cache" } : undefined);
-const getModel = (force) => getJson(`${FILES}market_risk_model.json`, force ? { cache: "no-cache" } : undefined);
-const getDrawdown = (force) => getJson(`${FILES}drawdown_probabilities.json`, force ? { cache: "no-cache" } : undefined);
-const getRisk = (force) => getJson(`${FILES}risk_regime.json`, force ? { cache: "no-cache" } : undefined);
 
 const pct = (v) => v == null ? "—" : `${(v * 100) >= 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
 const tone = (v) => v == null ? "dim" : v >= 0 ? "up" : "down";
@@ -465,42 +469,73 @@ function RiskRegimeView({ data, loading, error, onRetry }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Main App
+// Main App. Each tab has an address, such as /#hedges, and reads only the files it needs.
 // ═══════════════════════════════════════════════════════════════
-export default function App() {
-  const [subTab, setSubTab] = useState("RISK AND HEDGE");
-  const { data, loading, error, refreshing, load } = useLatest(getData);
-  // four tabs have a file of their own, fetched once the tab is opened
-  const vixy = useLatest(getVixy, subTab === "VIXY MODEL"), risk = useLatest(getRisk, subTab === "RISK REGIME");
-  const model = useLatest(getModel, subTab === "RISK AND HEDGE");
-  const drawdown = useLatest(getDrawdown, subTab === "DRAWDOWN");
-  const refresh = () => { load(true); if (subTab === "RISK AND HEDGE") model.load(true); if (subTab === "DRAWDOWN") drawdown.load(true); if (subTab === "VIXY MODEL") vixy.load(true); if (subTab === "RISK REGIME") risk.load(true); };
+const TABS = [["NOW", "Command center"], ["CHANCES", "Chances of a fall"], ["HEDGES", "Hedging strategies"], ["EVIDENCE", "Evidence"], ["PLAYBOOK", "Strategy playbook"], ["INDICATORS", "Indicators"], ["SCENARIOS", "Scenarios"], ["EARLIER", "Earlier models"]];
+const VIEWS = {
+  CHANCES: [["TODAY", "Today"], ["SIMILAR", "Similar forecasts"], ["TRUST", "Can I trust it?"]],
+  HEDGES: [["CHOOSE", "What to buy or sell"], ["COMPARE", "Compare instruments"]],
+  EVIDENCE: [["BACKTESTS", "Backtests"], ["TIME", "Any day in the past"], ["HEDGES", "Every hedge"], ["SIMILAR", "Days like today"], ["TESTS", "Tests and limits"]],
+  EARLIER: [["COMPOSITE", "Composite signal"], ["BACKTEST", "Backtest"], ["VIXY", "VIXY model"], ["REGIME", "Risk regime"]],
+};
+const fromHash = () => { const [t, v] = window.location.hash.slice(1).toUpperCase().split("/"), tab = TABS.some(([k]) => k === t) ? t : "NOW"; return { tab, view: VIEWS[tab]?.some(([k]) => k === v) ? v : VIEWS[tab]?.[0][0] }; };
 
-  const m = data?.metrics || {};
+function Diagnostics({ children }) {
+  const [open, setOpen] = useState(false);
+  return <div style={{ marginTop: 34 }}><button type="button" className="tl-btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the details" : "Show the details behind both scores"}</button>{open && <div style={{ marginTop: 22 }}>{children}</div>}</div>;
+}
+
+export default function App() {
+  const [{ tab, view }, setPlace] = useState(fromHash);
+  useEffect(() => { const f = () => setPlace(fromHash()); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
+  const go = (t, v) => { window.location.hash = (v ? `${t}/${v}` : t).toLowerCase(); window.scrollTo(0, 0); };
+  const at = (...t) => t.some((k) => k === tab || k === `${tab}/${view}`);
+  const health = useLatest(getData);
+  const center = useLatest(getCenter, at("NOW", "HEDGES", "PLAYBOOK", "INDICATORS", "SCENARIOS"));
+  const model = useLatest(getModel, at("NOW", "INDICATORS", "EVIDENCE/TIME", "EVIDENCE/HEDGES", "EVIDENCE/SIMILAR", "EVIDENCE/TESTS"));
+  const chances = useLatest(getDrawdown, at("CHANCES", "HEDGES", "PLAYBOOK", "EVIDENCE/TIME"));
+  const evidence = useLatest(getEvidence, at("EVIDENCE/BACKTESTS", "EVIDENCE/TIME", "INDICATORS"));
+  const vixy = useLatest(getVixy, at("EARLIER/VIXY")), risk = useLatest(getRisk, at("EARLIER/REGIME"));
+  const main = { NOW: center, CHANCES: chances, HEDGES: center, PLAYBOOK: center, INDICATORS: center, SCENARIOS: center, EVIDENCE: view === "BACKTESTS" || view === "TIME" ? evidence : model }[tab] || health;
+  const used = [health, ...[center, model, chances, evidence, vixy, risk].filter((x) => x.data || x.error)];
+  const m = health.data?.metrics || {}, old = { loading: health.loading, error: health.error };
+
+  const page = {
+    NOW: () => <Ready dated of={center} need={(d) => d.action && d.triggers} waiting="Reading today's decision">{(d) => <CommandCenter d={d} model={model} go={go} />}</Ready>,
+    CHANCES: () => <Ready of={chances} need={(d) => d.matrix} waiting="Reading the forecasts">{(d) => view === "SIMILAR" ? <SimilarForecasts data={d} /> : view === "TRUST" ? <Confidence data={d} /> : <Chances data={d} />}</Ready>,
+    HEDGES: () => view === "COMPARE" ? <Ready of={chances} need={(d) => d.study} waiting="Reading the tests of the instruments">{(d) => <Compare data={d} />}</Ready> : <Ready of={center} need={(d) => d.instruments} waiting="Reading prices and sizes">{(d) => chances.loading && !chances.data && !chances.error ? <Loading>Reading option prices</Loading> : <Strategies d={d} f={chances.data} />}</Ready>,
+    EVIDENCE: () => view === "BACKTESTS" ? <Ready of={evidence} need={(e) => e.tables} waiting="Reading the backtests">{(e) => <Backtests e={e} />}</Ready>
+      : view === "TIME" ? <Ready of={evidence} need={(e) => e.daily} waiting="Reading the history">{(e) => <Ready of={model} need={(d) => d.series} waiting="Reading the scores">{(d) => <TimeMachine e={e} m={d} f={chances.data} />}</Ready>}</Ready>
+      : <Ready of={model} need={(d) => d.study} waiting="Reading past hedges">{(d) => view === "HEDGES" ? <PastHedges data={d} /> : view === "SIMILAR" ? <SimilarDays data={d} /> : <Tests data={d} />}</Ready>,
+    PLAYBOOK: () => (center.loading && !center.data) || (chances.loading && !chances.data) ? <Loading>Reading the prices for the examples</Loading> : <Playbook d={center.data} f={chances.data} />,
+    INDICATORS: () => <>
+      <Ready of={center} need={(d) => d.components} waiting="Reading the indicators">{(d) => <div className="tl-cols tl-first" style={{ "--cols": "minmax(0, 1.5fr) minmax(0, 1fr)" }}><Components d={d} e={evidence.data} /><div className="tl-stack"><FromIndicators />{model.data && <ScoreParts data={model.data} />}</div></div>}</Ready>
+      <Ready of={model} need={(d) => d.now} waiting="Reading the scores">{(d) => <Diagnostics><RiskDrivers data={d} /></Diagnostics>}</Ready>
+    </>,
+    SCENARIOS: () => <Ready of={center} need={(d) => d.scenarios?.rows} waiting="Reading the scenarios">{(d) => <Scenarios d={d} />}</Ready>,
+    EARLIER: () => view === "VIXY" ? <VixyModelView data={vixy.data} loading={vixy.loading} error={vixy.error} onRetry={() => vixy.load()} />
+      : view === "REGIME" ? <RiskRegimeView data={risk.data} loading={risk.loading} error={risk.error} onRetry={() => risk.load()} />
+      : old.loading ? <Loading>Fetching the market risk data</Loading> : old.error ? <Failure onRetry={() => health.load()}>The data service answered: {old.error}</Failure>
+      : view === "BACKTEST" ? <BacktestView data={health.data} /> : <CompositeSignalView data={health.data} />,
+  }[tab];
 
   return (
     <div className="tl-app">
       <Header
         title="Market risk"
-        state={data && <>
-          <Pill kind={m.thmBull ? "on" : "ring"}>{m.thmBull ? "BULL" : "BEAR"}, {m.thmScore}%</Pill>
+        state={health.data && <>
+          <Pill kind={m.thmBull ? "on" : "ring"}>Trend Health {m.thmBull ? "BULL" : "BEAR"}, {m.thmScore}%</Pill>
           <span>Long term <b>{m.ltScore}/{m.ltTotal}</b></span>
           <span>S&P 500 <b className="tl-num">{m.spxPrice?.toLocaleString("en-US")}</b> <span className="tl-num">{m.spxChg >= 0 ? "+" : ""}{m.spxChg}%</span></span>
         </>}
-        tabs={[["RISK AND HEDGE", "Risk and hedge"], ["DRAWDOWN", "Drawdown probabilities & hedge strategies"], ["COMPOSITE SIGNAL", "Composite signal"], ["BACKTEST", "Backtest"], ["VIXY MODEL", "VIXY model"], ["RISK REGIME", "Risk regime"]]} tab={subTab} onTab={setSubTab}
-        updated={subTab === "RISK AND HEDGE" ? model.data?.computedAt : subTab === "DRAWDOWN" ? drawdown.data?.computedAt : data?.computedAt} onRefresh={refresh} refreshing={refreshing || model.refreshing || drawdown.refreshing || vixy.refreshing || risk.refreshing}
+        tabs={TABS} tab={tab} onTab={(t) => go(t)}
+        updated={main.data?.computedAt} onRefresh={() => used.forEach((x) => x.load(true))} refreshing={used.some((x) => x.refreshing)}
       />
       <main className="tl-main">
-        {subTab === "RISK AND HEDGE" ? <HedgeView data={model.data} loading={model.loading} error={model.error} onRetry={() => model.load()} />
-          : subTab === "DRAWDOWN" ? <DrawdownView data={drawdown.data} loading={drawdown.loading} error={drawdown.error} onRetry={() => drawdown.load()} />
-          : loading ? <Loading>Fetching the market risk data</Loading>
-          : error ? <Failure onRetry={() => load()}>The data service answered: {error}</Failure>
-          : subTab === "COMPOSITE SIGNAL" ? <CompositeSignalView data={data} />
-          : subTab === "BACKTEST" ? <BacktestView data={data} />
-          : subTab === "VIXY MODEL" ? <VixyModelView data={vixy.data} loading={vixy.loading} error={vixy.error} onRetry={() => vixy.load()} />
-          : <RiskRegimeView data={risk.data} loading={risk.loading} error={risk.error} onRetry={() => risk.load()} />}
+        {VIEWS[tab] && <div className="tl-bar"><Segmented ariaLabel="View" options={VIEWS[tab]} value={view} onChange={(v) => go(tab, v)} /></div>}
+        {page()}
       </main>
-      <Footer links={<><a href="https://smallfish-btd.vercel.app/" target="_blank" rel="noopener noreferrer">Buy the dip</a><a href="https://rates-regime.vercel.app/" target="_blank" rel="noopener noreferrer">Rates regime</a></>}>Data from Barchart, FRED and yfinance. Research on past prices, not advice.</Footer>
+      <Footer links={<><a href="https://smallfish-btd.vercel.app/" target="_blank" rel="noopener noreferrer">Buy the dip</a><a href="https://rates-regime.vercel.app/" target="_blank" rel="noopener noreferrer">Rates regime</a></>}>Data from Barchart, FRED, Yahoo and CNN. Simulated results on past prices. General information, not advice.</Footer>
     </div>
   );
 }

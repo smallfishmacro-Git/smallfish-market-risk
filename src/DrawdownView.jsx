@@ -2,18 +2,16 @@ import { useMemo, useState } from "react";
 import { TF_LIST, sliceByTf } from "./logic.js";
 import { Table, num, pc, pct, share, signed, tone, useNarrow } from "./HedgeView.jsx";
 import { TL, day, slate } from "./taillight/tokens.js";
-import { Failure, KV, Loading, Range, Section, Segmented, Signal, Stat, Stats, Steps } from "./taillight/ui.jsx";
+import { KV, Range, Section, Segmented, Signal, Stat, Stats, Steps } from "./taillight/ui.jsx";
 import { Scatter, TimeChart, stretches, useWidth } from "./taillight/chart.jsx";
 
 // ═══════════════════════════════════════════════════════════════
-// DRAWDOWN PROBABILITIES & HEDGE STRATEGIES (27 December 2026)
+// Chances of a fall, comparison of instruments and calibration: parts used by several tabs (27 December 2026)
 // Data: data/datasets/drawdown_probabilities.json (market-dashboard, compute_drawdown_probabilities_json.py)
 // `study` holds the fixed results of the research, everything else is computed again on every run.
 // ═══════════════════════════════════════════════════════════════
-const VIEWS = [["TODAY", "Today"], ["STRATEGIES", "Strategies"], ["SIMILAR", "Similar forecasts"], ["CONFIDENCE", "Can I trust it?"]];
 const SPAN = { 10: "2 weeks", 21: "1 month", 42: "2 months", 63: "3 months", 126: "6 months" };
 const SHOW = [["prob", "Chance now"], ["base", "Usual"], ["diff", "Difference"], ["week", "Change in a week"], ["trust", "Confidence"]];
-const usd = (v, d = 0) => `$${num(v, d)}`;
 const points = (v) => v == null ? "—" : `${v > 0 ? "+" : ""}${num(v * 100, Math.abs(v) < 0.0995 ? 1 : 0)}`;
 const chance = (v) => v == null ? "—" : `${num(v * 100, v < 0.0995 ? 1 : 0)}%`;
 
@@ -26,15 +24,6 @@ const STATE = {
   Exhaustion: { name: "Selling is exhausted", short: "Another fall is likely, but so is a rebound. Too late for a new hedge" },
 };
 const FIRST = ["Attractive", "Normal", "Elevated", "Late stage", "Exhaustion"];
-
-function headline(d) {
-  const a = d.action, s = d.state;
-  if (a.tactical > 0 && s.name === "Exhaustion") return { head: `Keep the open hedge at ${share(a.size)}, add nothing`, text: "Selling looks exhausted. The open hedge ends by its own rules, below. New protection is dear and late." };
-  if (a.tactical > 0) return { head: `Hedge ${share(a.size)} with short index futures`, text: `A tactical hedge is on. In this state the S&P 500 lost ${num(Math.abs(d.study.states[0].market), 1)}% a month on average from 2008 to 2025, so protection was close to free. In every other state a short future cost 1.2% to 2.3% of the hedged amount a month.` };
-  if (s.name === "Exhaustion") return { head: a.size > 0.005 ? `No new hedge, hold ${share(1 - a.size)} of the usual stocks` : "No new hedge", text: "The chance of a further fall is high, but the average return from here was good. New protection is dear and late." };
-  if (a.size > 0.005) return { head: `Hold ${share(1 - a.size)} of the usual stocks, buy no protection`, text: "Swings are above 15% a year. Move the difference into Treasury bills or a Treasury fund until they calm down." };
-  return { head: "No hedge", text: "No trigger is active. Protection bought in this state lost money on average, whatever the instrument." };
-}
 
 // ---------- the matrix ----------
 function Matrix({ data, view }) {
@@ -77,58 +66,22 @@ function Fan({ fan }) {
   );
 }
 
-// ---------- the trade ----------
-function Trade({ data }) {
-  const [size, setSize] = useState("100000"), a = data.action, o = data.option, cover = a.tactical * +size, exact = cover / data.future.micro, n = Math.round(exact), live = o.kind === "quote";
-  if (!(a.tactical > 0)) return (
-    <Section title="The trade" sub="No tactical hedge at the moment" note="A trade example appears here when a tactical hedge is on. This is general information, not advice.">
-      <KV label="Preferred" sub={a.cut > 0.005 ? "Sell part of the stocks, hold Treasury bills or a 7 to 10 year Treasury fund" : "Protection cost money on average in this state"}>{a.cut > 0.005 ? `Hold ${share(1 - a.cut)}` : "Nothing"}</KV>
-      <KV label="Opens a hedge" sub="Two closes in a row at 50 on the Hedge Opportunity Score, or the correlation alert near the high">Score {num(data.state.H)}</KV>
-    </Section>
-  );
-  return (
-    <Section title="The trade" sub={`${share(a.tactical)} of the stocks`} aside={<Segmented ariaLabel="Stocks held" options={[["100000", "$100k"], ["250000", "$250k"], ["1000000", "$1m"]]} value={size} onChange={setSize} />}
-      note={<>Entry: the next close after the signal. {live ? <>Option prices: {o.source}, {day(o.quoted)}. </> : <><b>The option prices are an estimate from the VIX, not quotes.</b> In 2023 to 2025 such estimates missed the real premium by 8% on average. Check your broker. </>}<b>This is an example calculation, not advice.</b> Futures can lose more than the margin paid.</>}>
-      <KV label="Preferred: sell Micro E-mini S&P 500 futures (MES)" sub={`$5 times the index, ${usd(data.future.micro)} each. ${num(exact, 2)} contracts would be exact`}><b>{n < 1 ? "Less than one" : `Sell ${n}`}</b></KV>
-      <KV label="What it covers" sub={n < 1 ? "One contract would hedge more than the model wants. Sell stocks instead" : `Of ${usd(+size)} in stocks. A 5% fall adds about ${usd(n * data.future.micro * 0.05)}, a 5% rise costs the same`}>{n < 1 ? "—" : share(n * data.future.micro / +size)}</KV>
-      <KV label="No futures account" sub="Sell the same share of the stocks and hold Treasury bills. Same result, no margin">{usd(cover)}</KV>
-      <KV label={live ? "If the loss must be limited: SPY put spread" : "If the loss must be limited: SPY put spread, estimated price"} sub={`Buy the ${num(o.legs[0].strike)} put, sell the ${num(o.legs[1].strike)} put, ${live ? `expiry ${day(o.expiry)}, ${o.days} days` : `about ${o.days} days to expiry`}. One spread insures ${usd(100 * o.spy)}`}><b>{live ? "" : "About "}{usd(100 * o.cost)} each</b></KV>
-      <KV label="Most it can lose and make" sub={`Break-even at expiry ${num(o.breakeven, 2)} on SPY, ${pct(o.breakevenPct)} from here`}>{usd(100 * o.cost)} / {usd(100 * o.most)}</KV>
-      <KV label="Price check" sub="Average payout at expiry in past markets, scaled to today's expected swings, for each dollar of premium. Below $1 is the usual price of insurance">{usd(o.value, 2)}</KV>
-      <KV label="When to close the spread" sub="When the hedge signal ends, or after 21 sessions, then buy a new one if the signal is still on. A stop at half the premium made results worse">With the signal</KV>
-    </Section>
-  );
-}
-
-function Today({ data }) {
-  const [view, setView] = useState("prob"), [tf, setTf] = useState("2Y"), narrow = useNarrow(), v = headline(data), s = data.state;
+// ---------- chances today ----------
+const ASK = [[10, 0.03], [21, 0.05], [42, 0.07], [63, 0.1]];
+export function Chances({ data }) {
+  const [view, setView] = useState("prob"), [tf, setTf] = useState("2Y"), s = data.state;
   const one = data.matrix.find((r) => r.fall === 0.05).cells.find((c) => c.h === 21), ten = data.matrix.find((r) => r.fall === 0.1).cells.find((c) => c.h === 63), f21 = data.fan.find((f) => f.h === 21);
   const c = useMemo(() => { const q = data.series, { dates, arrays: [spx, p5, base, state] } = sliceByTf(q.dates, [q.spx, q.p5, q.base, q.state], tf); return { dates, spx, p5: p5.map((x) => x * 100), base: base.map((x) => x * 100), state }; }, [data, tf]);
   const at = data.states.indexOf("Attractive"), lo = Math.min(...c.spx.filter(Boolean)), hi = Math.max(...c.spx.filter(Boolean));
-  const advice = (
-    <Section title="Recommended now" sub={`Close of ${day(data.asOf)}`}>
-      <div className="tl-callout" style={{ marginBottom: 6 }}>
-        <p style={{ fontSize: 20, lineHeight: 1.2, fontWeight: 780, fontStretch: "108%", letterSpacing: "-0.018em", color: data.action.tactical > 0 ? "var(--tl-light)" : "var(--tl-text)" }}>{v.head}</p>
-        <p style={{ marginTop: 5 }}>{v.text}</p>
-      </div>
-      <KV label="State of the market" sub={STATE[s.name].short}><Signal kind={s.name === "Attractive" ? "on" : "off"}>{STATE[s.name].name}</Signal></KV>
-      <KV label="In this state for" sub={`Before: ${STATE[s.before].name.toLowerCase()}`}>{s.days} sessions</KV>
-      <KV label="Close or cut the hedge when" sub="Market internals recover (below 0.50), selling is exhausted (RSI below 30), or 63 sessions have passed">Internals {num(s.W, 2)}, RSI {num(s.rsi)}</KV>
-      <KV label="Raise it to full size when" sub="Two closes in a row at 70 or more on the Hedge Opportunity Score">Score {num(s.H)}</KV>
-      <KV label="Main risk" sub="The market keeps rising. Since 2008 half of these hedges lost money, 2.7% on average at the size used">Missed gains</KV>
-    </Section>
-  );
   return (
     <>
       <Stats min={160}>
         <Stat label="5% fall within 1 month" value={chance(one.prob)} tone={one.prob >= 1.25 * one.base ? "lit" : undefined} sub={`Usually ${chance(one.base)}. A week ago ${chance(one.week)}`} />
         <Stat label="10% fall within 3 months" value={chance(ten.prob)} sub={`Usually ${chance(ten.base)}. Low confidence`} />
         <Stat label="Expected swings, 1 month" value={pc(f21.vol * 100, 0)} sub={`A year. The VIX says ${num(s.vix, 1)}`} />
-        <Stat label="Hedge" value={share(data.action.size)} tone={data.action.tactical > 0 ? "lit" : data.action.size > 0.005 ? undefined : "dim"} sub="Share of the stocks held" />
       </Stats>
       <div className="tl-cols" style={{ "--cols": "minmax(0, 1.25fr) minmax(0, 1fr)", marginTop: 26 }}>
         <div className="tl-stack">
-          {narrow && advice}
           <Section title="How likely is a fall?" sub="S&P 500 closes this far below today's close at some point in the period" note={<>
             <b>In words.</b> Since 1966, a fall of at least 5% within one month followed {pc(one.base * 100)} of all days. Given today&apos;s market the estimate is {pc(one.prob * 100)}. There is no forecast for six months, because none of the models beat the plain frequency there ({chance(data.matrix.find((r) => r.fall === 0.05).base126)} for a 5% fall).
           </>}>
@@ -148,8 +101,12 @@ function Today({ data }) {
           </Section>
         </div>
         <div className="tl-stack">
-          {!narrow && advice}
-          <Trade data={data} />
+          <Section title="Four questions, four answers" sub={`Close of ${day(data.asOf)}`} note="Confidence comes from past forecasts: good means calibrated, clearly better than the plain frequency since 1980 and still at least 2% better since 2012. Fair means better in both periods, but not by enough to be sure. Weak means no better since 2012.">
+            {ASK.map(([h, x]) => { const q = data.matrix.find((r) => r.fall === x).cells.find((k) => k.h === h), t = data.study.confidence.find((k) => k.h === h && k.x === x).label; return <KV key={h} label={`A close at least ${share(x)} lower within ${SPAN[h]}?`} sub={`Usually ${chance(q.base)}, ${points(q.prob - q.base)} points. A week ago ${chance(q.week)}. Confidence: ${t.toLowerCase()}`}><b style={{ fontSize: 19 }}>{chance(q.prob)}</b></KV>; })}
+          </Section>
+          <Section title="How deep does it usually get?" sub="Lowest close within the period, from today's expected swings" note="This is the worst point on the way, not where the period ends.">
+            {data.fan.map((q) => <KV key={q.h} label={SPAN[q.h]} sub={`One case in twenty: ${pct(q.low5pct)} or lower`}>{pct(q.lowMedian)}</KV>)}
+          </Section>
           <Section title="Three ways to measure a fall" sub="At least 5% within one month, from expected swings alone" note="The matrix uses the middle one: it is what a hedge can be closed on.">
             <KV label="At the end of the month" sub="Close to close">{chance(f21.end5)}</KV>
             <KV label="At any point in the month" sub="Lowest close against today">{chance(f21.low5)}</KV>
@@ -173,7 +130,7 @@ const GUIDE = [
   ["VIXY, VIXM", "Only while the hedge signal is on, and small", "In every other state VIXY lost 5% to 8% a month. A few spikes make all the profit"],
 ];
 
-function Strategies({ data }) {
+export function Compare({ data }) {
   const s = data.study, [per, setPer] = useState("2008"), dyn = per === "2008" ? s.dynamic : s.dynamic12, o = s.optionData, narrow = useNarrow();
   const pick = { "No hedge": "No hedge", "Futures near the high, IEF when volatile": "Futures, then Treasuries", "Half futures half spread, IEF": "Half futures half put spread, then Treasuries", "Put spread near the high, IEF when volatile": "Put spread, then Treasuries", "40d put near the high, IEF": "Put, then Treasuries", "Fixed 28.8% futures": "The same average hedge, always on" };
   return (
@@ -222,7 +179,7 @@ function Strategies({ data }) {
 }
 
 // ---------- past days with a similar forecast ----------
-function Similar({ data }) {
+export function SimilarForecasts({ data }) {
   const m = data.similar, now = data.matrix.find((r) => r.fall === 0.05).cells.find((c) => c.h === 21).prob, st = data.study.firstFall, name = STATE[data.state.name].name.toLowerCase();
   return (
     <div className="tl-stack tl-first">
@@ -247,7 +204,7 @@ function Similar({ data }) {
 
 // ---------- calibration ----------
 const CASES = [["10|0.03", "3%, 2 weeks"], ["21|0.05", "5%, 1 month"], ["42|0.07", "7%, 2 months"], ["63|0.1", "10%, 3 months"]];
-function Confidence({ data }) {
+export function Confidence({ data }) {
   const s = data.study, [k, setK] = useState("21|0.05"), [since, setSince] = useState("1980"), [h, x] = k.split("|").map(Number);
   const rel = s.reliability.find((r) => r.h === h && r.x === x && r.since === +since), c = s.confidence.find((r) => r.h === h && r.x === x), t = since === "1980" ? c.all : c.new;
   const top = Math.ceil(Math.max(...rel.rows.flatMap((r) => [r.said, r.came])) * 10 + 0.3) / 10, now = data.matrix.find((r) => r.fall === x).cells.find((q) => q.h === h);
@@ -291,19 +248,5 @@ function Confidence({ data }) {
         </Section>
       </div>
     </div>
-  );
-}
-
-export default function DrawdownView({ data, loading, error, onRetry }) {
-  const [view, setView] = useState("TODAY");
-  if (loading) return <Loading>Reading the forecasts and the trade</Loading>;
-  if (error) return <Failure onRetry={onRetry}>The data service answered: {error}</Failure>;
-  if (!data?.matrix) return <Failure title="No data">There is no forecast yet.</Failure>;
-  const View = { TODAY: Today, STRATEGIES: Strategies, SIMILAR: Similar, CONFIDENCE: Confidence }[view];
-  return (
-    <>
-      <div className="tl-bar"><Segmented ariaLabel="View" options={VIEWS} value={view} onChange={setView} /></div>
-      <View data={data} />
-    </>
   );
 }
