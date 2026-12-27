@@ -79,7 +79,7 @@ function Fan({ fan }) {
 
 // ---------- the trade ----------
 function Trade({ data }) {
-  const [size, setSize] = useState("100000"), a = data.action, o = data.option, cover = a.tactical * +size, exact = cover / data.future.micro, n = Math.round(exact), st = data.study.spreadTrades;
+  const [size, setSize] = useState("100000"), a = data.action, o = data.option, cover = a.tactical * +size, exact = cover / data.future.micro, n = Math.round(exact), live = o.kind === "quote";
   if (!(a.tactical > 0)) return (
     <Section title="The trade" sub="No tactical hedge at the moment" note="A trade example appears here when a tactical hedge is on. This is general information, not advice.">
       <KV label="Preferred" sub={a.cut > 0.005 ? "Sell part of the stocks, hold Treasury bills or a 7 to 10 year Treasury fund" : "Protection cost money on average in this state"}>{a.cut > 0.005 ? `Hold ${share(1 - a.cut)}` : "Nothing"}</KV>
@@ -88,15 +88,14 @@ function Trade({ data }) {
   );
   return (
     <Section title="The trade" sub={`${share(a.tactical)} of the stocks`} aside={<Segmented ariaLabel="Stocks held" options={[["100000", "$100k"], ["250000", "$250k"], ["1000000", "$1m"]]} value={size} onChange={setSize} />}
-      note={<>Entry: the next close after the signal. {o ? <>Option prices: {o.source}, {day(o.quoted)}. </> : null}<b>This is an example calculation, not advice.</b> Futures can lose more than the margin paid.</>}>
+      note={<>Entry: the next close after the signal. {live ? <>Option prices: {o.source}, {day(o.quoted)}. </> : <><b>The option prices are an estimate from the VIX, not quotes.</b> In 2023 to 2025 such estimates missed the real premium by 8% on average. Check your broker. </>}<b>This is an example calculation, not advice.</b> Futures can lose more than the margin paid.</>}>
       <KV label="Preferred: sell Micro E-mini S&P 500 futures (MES)" sub={`$5 times the index, ${usd(data.future.micro)} each. ${num(exact, 2)} contracts would be exact`}><b>{n < 1 ? "Less than one" : `Sell ${n}`}</b></KV>
       <KV label="What it covers" sub={n < 1 ? "One contract would hedge more than the model wants. Sell stocks instead" : `Of ${usd(+size)} in stocks. A 5% fall adds about ${usd(n * data.future.micro * 0.05)}, a 5% rise costs the same`}>{n < 1 ? "—" : share(n * data.future.micro / +size)}</KV>
       <KV label="No futures account" sub="Sell the same share of the stocks and hold Treasury bills. Same result, no margin">{usd(cover)}</KV>
-      {o ? <>
-        <KV label="If the loss must be limited: SPY put spread" sub={`Buy the ${num(o.legs[0].strike)} put, sell the ${num(o.legs[1].strike)} put, expiry ${day(o.expiry)}, ${o.days} days. One spread insures ${usd(100 * o.spy)}`}><b>{usd(100 * o.cost)} each</b></KV>
-        <KV label="Most it can lose and make" sub={`Break-even at expiry ${num(o.breakeven, 2)} on SPY, ${pct(o.breakevenPct)} from here`}>{usd(100 * o.cost)} / {usd(100 * o.most)}</KV>
-        <KV label="Price check" sub="What the spread would have paid on average in past markets, scaled to today's expected swings, for each dollar of premium">{usd(o.value, 2)}</KV>
-      </> : <KV label="If the loss must be limited: SPY put spread" sub={`Buy a put with a delta of 0.40, sell one with 0.15, 30 to 45 days. No live option prices at this update, so no strikes or premium are shown. From 2008 to 2025 it cost ${num(st.cost, 1)}% of the insured amount on average`}>No live price</KV>}
+      <KV label={live ? "If the loss must be limited: SPY put spread" : "If the loss must be limited: SPY put spread, estimated price"} sub={`Buy the ${num(o.legs[0].strike)} put, sell the ${num(o.legs[1].strike)} put, ${live ? `expiry ${day(o.expiry)}, ${o.days} days` : `about ${o.days} days to expiry`}. One spread insures ${usd(100 * o.spy)}`}><b>{live ? "" : "About "}{usd(100 * o.cost)} each</b></KV>
+      <KV label="Most it can lose and make" sub={`Break-even at expiry ${num(o.breakeven, 2)} on SPY, ${pct(o.breakevenPct)} from here`}>{usd(100 * o.cost)} / {usd(100 * o.most)}</KV>
+      <KV label="Price check" sub="Average payout at expiry in past markets, scaled to today's expected swings, for each dollar of premium. Below $1 is the usual price of insurance">{usd(o.value, 2)}</KV>
+      <KV label="When to close the spread" sub="When the hedge signal ends, or after 21 sessions, then buy a new one if the signal is still on. A stop at half the premium made results worse">With the signal</KV>
     </Section>
   );
 }
@@ -266,7 +265,7 @@ function Confidence({ data }) {
           <KV label="Option prices" sub="A free public copy of end-of-day quotes, not an exchange product. Four sessions are missing">SPY, 2008 to 2025</KV>
           <KV label="Check 1: against the VIX" sub="Implied volatility from the quotes, daily">{num(s.optionData.vixCorr, 2)} correlation</KV>
           <KV label="Check 2: against the Cboe put-write index" sub="The same strategy rebuilt from the quotes, monthly">{num(s.optionData.putCorr, 2)} correlation</KV>
-          <KV label="Live option prices" sub={data.option ? `${data.option.source}, ${day(data.option.quoted)}` : data.optionNote}><Signal kind={data.option ? "on" : "ring"}>{data.option ? "Arrived" : "Missing"}</Signal></KV>
+          <KV label="Live option prices" sub={data.optionNote || `${data.option.source}, ${day(data.option.quoted)}`}><Signal kind={data.optionNote ? "ring" : "on"}>{data.optionNote ? "Estimated" : "Arrived"}</Signal></KV>
           <KV label="S&P 500 future" sub={data.future.source}>{num(data.future.price, 2)}</KV>
         </Section>
       </div>
