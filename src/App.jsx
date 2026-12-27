@@ -5,6 +5,7 @@ import { useLatest } from "./taillight/latest.js";
 import { day } from "./taillight/tokens.js";
 import { Failure, Footer, Header, Item, KV, Lamp, Loading, Pill, Range, Section, Segmented, Signal, Stat, Stats } from "./taillight/ui.jsx";
 import { Key } from "./taillight/chart.jsx";
+import HedgeView from "./HedgeView.jsx";
 
 // ═══════════════════════════════════════════════════════════════
 // API
@@ -18,6 +19,7 @@ async function getJson(url, init) {
 // force: Refresh, and the reload on return. /api/data then goes past the copy of the CDN; GitHub sends its file again only if it has changed.
 const getData = (force) => (force ? getJson(`${API}?force=true`, { cache: "no-store" }) : getJson(API));
 const getVixy = (force) => getJson(`${FILES}vixy.json`, force ? { cache: "no-cache" } : undefined);
+const getModel = (force) => getJson(`${FILES}market_risk_model.json`, force ? { cache: "no-cache" } : undefined);
 const getRisk = (force) => getJson(`${FILES}risk_regime.json`, force ? { cache: "no-cache" } : undefined);
 
 const pct = (v) => v == null ? "—" : `${(v * 100) >= 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
@@ -464,11 +466,12 @@ function RiskRegimeView({ data, loading, error, onRetry }) {
 // Main App
 // ═══════════════════════════════════════════════════════════════
 export default function App() {
-  const [subTab, setSubTab] = useState("COMPOSITE SIGNAL");
+  const [subTab, setSubTab] = useState("RISK AND HEDGE");
   const { data, loading, error, refreshing, load } = useLatest(getData);
-  // two tabs have a file of their own, fetched once the tab is opened
+  // three tabs have a file of their own, fetched once the tab is opened
   const vixy = useLatest(getVixy, subTab === "VIXY MODEL"), risk = useLatest(getRisk, subTab === "RISK REGIME");
-  const refresh = () => { load(true); if (subTab === "VIXY MODEL") vixy.load(true); if (subTab === "RISK REGIME") risk.load(true); };
+  const model = useLatest(getModel, subTab === "RISK AND HEDGE");
+  const refresh = () => { load(true); if (subTab === "RISK AND HEDGE") model.load(true); if (subTab === "VIXY MODEL") vixy.load(true); if (subTab === "RISK REGIME") risk.load(true); };
 
   const m = data?.metrics || {};
 
@@ -481,11 +484,12 @@ export default function App() {
           <span>Long term <b>{m.ltScore}/{m.ltTotal}</b></span>
           <span>S&P 500 <b className="tl-num">{m.spxPrice?.toLocaleString("en-US")}</b> <span className="tl-num">{m.spxChg >= 0 ? "+" : ""}{m.spxChg}%</span></span>
         </>}
-        tabs={[["COMPOSITE SIGNAL", "Composite signal"], ["BACKTEST", "Backtest"], ["VIXY MODEL", "VIXY model"], ["RISK REGIME", "Risk regime"]]} tab={subTab} onTab={setSubTab}
-        updated={data?.computedAt} onRefresh={refresh} refreshing={refreshing || vixy.refreshing || risk.refreshing}
+        tabs={[["RISK AND HEDGE", "Risk and hedge"], ["COMPOSITE SIGNAL", "Composite signal"], ["BACKTEST", "Backtest"], ["VIXY MODEL", "VIXY model"], ["RISK REGIME", "Risk regime"]]} tab={subTab} onTab={setSubTab}
+        updated={subTab === "RISK AND HEDGE" ? model.data?.computedAt : data?.computedAt} onRefresh={refresh} refreshing={refreshing || model.refreshing || vixy.refreshing || risk.refreshing}
       />
       <main className="tl-main">
-        {loading ? <Loading>Fetching the market risk data</Loading>
+        {subTab === "RISK AND HEDGE" ? <HedgeView data={model.data} loading={model.loading} error={model.error} onRetry={() => model.load()} />
+          : loading ? <Loading>Fetching the market risk data</Loading>
           : error ? <Failure onRetry={() => load()}>The data service answered: {error}</Failure>
           : subTab === "COMPOSITE SIGNAL" ? <CompositeSignalView data={data} />
           : subTab === "BACKTEST" ? <BacktestView data={data} />
