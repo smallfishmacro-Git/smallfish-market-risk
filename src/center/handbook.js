@@ -2,8 +2,10 @@
 // Which strategy is recommended comes from the data file (market_risk_strategy.py), never from here. Rules and figures quote the tested model.
 import { num, pc, share, signed } from "../HedgeView.jsx";
 
-const OPEN = "The Hedge Opportunity Score closes at 50 or more twice in a row, or the correlation alert fires within 3% of the high. Trade at the next close.";
-const CLOSE = "Market internals recover (weakness below 0.50), the 14-day RSI falls below 30, or 63 sessions have passed. A hedge opened by the correlation alert alone ends after 21 sessions.";
+const NEAR = "The Hedge Opportunity Score closes at 50 or more twice in a row, or the correlation alert fires within 3% of the high.";
+const OPEN = `${NEAR} In a falling market the rally hedge opens as well: the index is below its 200-day average, the RSI is above 40, and pressure from yields or defensive sectors is 65 or more, on two closes. Trade at the next close.`;
+const OPEN_OPTIONS = `${NEAR} Trade at the next close. Options were not tested with the rally hedge below the 200-day average.`;
+const CLOSE = "Market internals recover (weakness below 0.50), the 14-day RSI falls below 30, or 63 sessions have passed. A hedge opened by the correlation alert alone ends after 21 sessions. The rally hedge ends when the index closes above its 200-day average, pressure falls below 50 or the RSI falls below 30.";
 const SIZE = "50% of the stocks. 100% only after two closes in a row at 70 or more.";
 const state = (d, name) => d?.study.states.find((s) => s.name === name);
 const dyn = (d, rule) => d?.study.dynamic.find((r) => r.rule === rule);
@@ -11,12 +13,12 @@ const month = (d, k) => { const s = state(d, "Attractive"); return s ? `One mont
 
 export const STRATEGIES = {
   futures: {
-    name: "Short index futures", instrument: "Micro E-mini S&P 500 (MES), or E-mini (ES) for large portfolios", side: "Sell", horizon: "One to three months, 34 sessions on average",
+    name: "Short index futures", instrument: "Micro E-mini S&P 500 (MES), or E-mini (ES) for large portfolios", side: "Sell", horizon: "Two weeks to three months, 23 sessions on average",
     what: "You sell a futures contract on the S&P 500 and keep your stocks. When the index falls, the contract gains about what the hedged part of the stocks loses.",
-    market: "The index is near its high, but few stocks and countries still take part in the rise.",
+    market: "The index is near its high, but few stocks and countries still take part in the rise. Or it bounces below its 200-day average while yields rise fast or defensive sectors lead.",
     when: OPEN, exit: CLOSE, how: "Open a futures account, sell the number of contracts from the calculator, and keep spare cash for margin. Contracts expire every quarter: buy back the old one and sell the next one about a week before.",
     size: SIZE, loss: "No fixed limit. If the index rises 10%, the hedge loses 10% of the hedged amount, which your stocks should gain back.",
-    benefit: "Gains from the first point the index falls. Lowest cost of all instruments, and the size is exact.", wrong: "The market keeps rising and you miss part of it. About half of these hedges lost money. A sharp rally can lead to a margin call, so never use all your cash.",
+    benefit: "Gains from the first point the index falls. Lowest cost of all instruments, and the size is exact.", wrong: "The market keeps rising and you miss part of it. More than half of these hedges lost money. A sharp rally can lead to a margin call, so never use all your cash.",
     evidence: (d) => month(d, "future"),
   },
   cash: {
@@ -40,7 +42,7 @@ export const STRATEGIES = {
     name: "SPY put spread", instrument: "Two SPY put options with the same expiry, about 45 days away", side: "Buy one put, sell a lower one", horizon: "One month, renewed while the signal is on",
     what: "You buy a put close to today's price and sell a cheaper one further down. It pays when the market falls between the two prices.",
     market: "A hedge signal is on, options are not expensive, and you do not want to lose more than a fixed premium.",
-    when: OPEN, exit: "The hedge signal ends, or 21 sessions have passed. Buy a new spread if the signal is still on. Do not close it early after a loss: that made results worse.",
+    when: OPEN_OPTIONS, exit: "The hedge signal ends, or 21 sessions have passed. Buy a new spread if the signal is still on. Do not close it early after a loss: that made results worse.",
     how: "Buy the put with a delta near 0.40 and sell the one near 0.15, in one order with a limit price. One spread covers 100 SPY shares.", size: "One spread for each 100 SPY shares' worth of stocks you want to protect. Model size 50%.",
     loss: "The premium, and nothing more.", benefit: "A rally costs you only the premium. You keep the rest of the gain.", wrong: "Protection stops at the lower price, so it does not cover a crash. Most spreads lose the premium.",
     evidence: (d) => { const t = d?.study.spreadTrades; return t ? `${t.n} trades on hedge signals from 2008 to 2025, at real bid and ask prices: ${share(t.win)} made money. Winners made ${pc(t.avgWin, 2)} of the insured amount, losers cost ${pc(Math.abs(t.avgLoss), 2)}. Without the best three trades the total was ${signed(t.without3)}.` : null; },
@@ -48,7 +50,7 @@ export const STRATEGIES = {
   put: {
     name: "SPY put", instrument: "One SPY put option, about 45 days to expiry", side: "Buy", horizon: "One month, renewed while the signal is on",
     what: "The right to sell SPY at a fixed price. It gains when the market falls and has no lower limit of protection.",
-    market: "A hedge signal is on and you fear a crash rather than a normal fall.", when: OPEN, exit: "The hedge signal ends, or 21 sessions have passed.",
+    market: "A hedge signal is on and you fear a crash rather than a normal fall.", when: OPEN_OPTIONS, exit: "The hedge signal ends, or 21 sessions have passed.",
     how: "Buy the put with a delta near 0.40, with a limit price between bid and ask. One put covers 100 SPY shares.", size: "One put for each 100 SPY shares' worth of stocks you want to protect. Model size 50%.",
     loss: "The premium.", benefit: "Protects against falls of any size.", wrong: "The premium is high and is lost if nothing happens. Bought when fear is already high, puts lost the most.",
     evidence: (d) => { const b = d?.study.byChance; return b ? `${month(d, "put")} Bought when the chance of a 5% fall was above 30%, a put lost ${pc(Math.abs(b[b.length - 1].put), 2)}. Below 10% it lost ${pc(Math.abs(b[0].put), 2)}.` : null; },

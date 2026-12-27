@@ -14,7 +14,7 @@ import { Ready, Term, Track } from "./ui.jsx";
 export const SPAN = { 10: "2 weeks", 21: "1 month", 42: "2 months", 63: "3 months" };
 export const STATE = {
   Attractive: ["Near the high, weak underneath", "Protection has been close to free in this state"], Normal: ["Normal", "Protection has cost money in this state"], Elevated: ["Falls more likely than usual", "Stocks still paid well on average"],
-  "Late stage": ["Large swings", "Options are expensive, holding less works better"], Exhaustion: ["Selling is exhausted", "Too late for a new hedge"],
+  "Late stage": ["Large swings", "Options are expensive, holding less works better"], Rally: ["Bounce in a falling market", "The rally hedge is on"], Exhaustion: ["Selling is exhausted", "Too late for a new hedge"],
 };
 /** The name of a state. A hedge that is still on counts as this state even after the index has left its high. */
 export const stateName = (state, dd) => state === "Attractive" && dd < -0.1 ? "Weak underneath, hedge still on" : STATE[state][0];
@@ -45,7 +45,7 @@ function Now({ d }) {
         <h2 style={{ color: "var(--tl-light)" }}>{a.head}</h2>
         <p>{a.why}</p>
         <Order d={d} />
-        {l && <p><b>Not hedged yet?</b> The model opened this hedge {l.sessions} sessions ago, on {day(d.change.date)}. {l.cases} past hedges lasted this long. From here they added {pct(l.mean)} on average and {share(l.win)} of them made money{l.mean > 0 ? ", so joining late has been cheap insurance rather than a source of profit." : ", so joining late has cost money on average."}</p>}
+        {l && <p><b>Not hedged yet?</b> The model opened this hedge {l.sessions} sessions ago, on {day(l.start)}. {l.cases} past hedges lasted this long. From here they added {pct(l.mean)} on average and {share(l.win)} of them made money{l.mean > 0 ? ", so joining late has been cheap insurance rather than a source of profit." : ", so joining late has cost money on average."}</p>}
       </div>
       <div className="tl-pair" style={{ marginTop: 26 }}>
         <Section title="What supports this">{forNow.length ? list(forNow) : <p className="tl-body">Nothing stands out.</p>}</Section>
@@ -75,7 +75,7 @@ function Next({ d }) {
   const rows = a.spx.map((x, i) => ({ x, r: scenario(s, i, s.usual[i], AT[inner], zero), vix: a.vix[s.usual[i]] })).reverse();
   return (
     <Section title="What should I do next?" sub="If the S&P 500 makes this move over the next two weeks" aside={<Segmented label="Market internals" options={INNER} value={inner} onChange={setInner} />}
-      note={<>Calculated by the model for ten more sessions, with the change in the VIX that usually came with such a move. <b>It says how the model would react, not what will happen.</b> The correlation alert cannot be simulated and could open a hedge on its own. More combinations are in the tab Scenarios.</>}>
+      note={<>Calculated by the model for ten more sessions, with the change in the VIX that usually came with such a move. <b>It says how the model would react, not what will happen.</b> Yields and sector pressure stay as they are today. The correlation alert cannot be simulated and could open a hedge on its own. More combinations are in the tab Scenarios.</>}>
       <Table names={["S&P 500", "Do this", "Hedge opportunity", "Market risk, 1 month", "5% fall in the next month", "State of the market"]} left={["Do this", "State of the market"]}>
         {rows.map(({ x, r }) => { const m = step(r, d.action); return <tr key={x} className={m.move === "same" ? undefined : "lit"}><th scope="row" style={{ whiteSpace: "nowrap" }}>{x === 0 ? "Unchanged" : `${x > 0 ? "Up" : "Down"} ${num(Math.abs(x) * 100)}%`}</th><td style={{ minWidth: 170 }}>{m.text}{r.futures === 0 && d.action.futures > 0 && r.rsi < 30 ? ", look at Buy the dip" : ""}</td><td className="r">{num(r.H)}</td><td className="r">{num(r.m21)}</td><td className="r">{chance(r.p21)}</td><td style={{ whiteSpace: "nowrap" }}>{stateName(r.state, r.dd)}</td></tr>; })}
       </Table>

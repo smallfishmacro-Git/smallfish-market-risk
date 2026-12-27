@@ -16,8 +16,10 @@ export const RULE = {
   risk: ["Market Risk Score", "Half hedged after two closes at 80 or more, one month", "Walk-forward score, threshold seen"],
   opportunity: ["Hedge Opportunity Score", "Half from 50, full from 70", "Rule built with these years in view"],
   chance: ["Chance of a fall", "Half hedged after two closes at 25% or more for a 5% fall in one month", "Walk-forward chance, threshold seen"],
-  system: ["Score, alert and brake", "All three signals, everything with futures", "Rules built with these years in view"],
-  dynamic: ["Command center", "The same signals: futures near the high, Treasuries when swings are large", "Rules built with these years in view"],
+  rally: ["Rally hedge alone", "Half hedged on a bounce below the 200-day average, with pressure from yields or defensive sectors", "Rule built with these years in view"],
+  system: ["All signals with futures", "Score, alert, rally hedge and brake, everything with futures", "Rules built with these years in view"],
+  one: ["Command center before 2.0", "Without the rally hedge, as it was until 27 December 2026", "Rules built with these years in view"],
+  dynamic: ["Command center", "Version 2.0: futures for the signals, Treasuries when swings are large", "Rules built with these years in view"],
 };
 const N = (v, d = 0) => (v == null ? "—" : num(v, d)), P = (v, d = 0) => (v == null ? "—" : pc(v, d));
 const COLS = {
@@ -51,7 +53,7 @@ export function Backtests({ e }) {
         <Stat label="Price of it" value={P(100 - best.up)} sub="Of the average rising month given up" />
         <Stat label="Won" value={P(best.win)} sub={`Of ${N(best.trades)} hedges. Most lose a little`} />
       </Stats>}
-      <Section title="Eight ways to handle risk" sub={`${t.name}${t.end ? `, ${day(t.start)} to ${day(t.end)}` : ""}`} aside={<Segmented label="Period" options={e.tables.map((x) => [x.key, x.key === "live" ? "Live" : x.name.split(",")[0]])} value={per} onChange={setPer} />}
+      <Section title="Ten ways to handle risk" sub={`${t.name}${t.end ? `, ${day(t.start)} to ${day(t.end)}` : ""}`} aside={<Segmented label="Period" options={e.tables.map((x) => [x.key, x.key === "live" ? "Live" : x.name.split(",")[0]])} value={per} onChange={setPer} />}
         note={<>{NOTES[view]} Every figure is calculated again each night from daily data. Decided at the close, traded at the next, with dividends, interest and costs of 0.03% to 0.04% a trade. Past results are simulated, not live performance.</>}>
         {t.rows ? <>
           <div style={{ marginBottom: 8 }}><Segmented ariaLabel="Figures" options={Object.entries(COLS).map(([k, [n]]) => [k, n])} value={view} onChange={setView} /></div>
@@ -85,7 +87,7 @@ export function Backtests({ e }) {
   );
 }
 
-const AFTER = ["any", "vixy", "trend", "risk", "opportunity", "chance", "dynamic"];
+const AFTER = ["any", "vixy", "trend", "risk", "opportunity", "chance", "rally", "dynamic"];
 function AfterSignal({ e }) {
   const [since, setSince] = useState("2011"), [kind, setKind] = useState("all"), rows = e.after.filter((r) => r.since === since), at = (k, h) => rows.find((r) => r.key === k && r.h === h), f = kind === "all" ? "hedge" : "hedgeNew", w = kind === "all" ? "win" : "winNew";
   const cell = (r, i) => <td key={i} className={`r ${r?.[f] == null ? "dim" : tone(r[f])}`} style={{ whiteSpace: "nowrap" }}>{r?.[f] == null ? "—" : <>{signed(r[f])} <span className="tl-quiet">{P(r[w])}</span></>}</td>;
@@ -135,7 +137,7 @@ export function TimeMachine({ e, m, f }) {
     </div>
   );
 }
-const SHOWN = ["hold", "vixy", "trend", "risk", "opportunity", "chance", "dynamic"];
+const SHOWN = ["hold", "vixy", "trend", "risk", "opportunity", "chance", "one", "dynamic"];
 function Periods({ e }) {
   const [kind, setKind] = useState("storm"), list = e.periods.filter((p) => p.kind === kind).slice().reverse();
   return (

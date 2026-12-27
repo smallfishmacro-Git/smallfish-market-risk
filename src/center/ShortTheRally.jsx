@@ -7,8 +7,8 @@ import { TimeChart, stretches } from "../taillight/chart.jsx";
 import { Term } from "./ui.jsx";
 
 // ═══════════════════════════════════════════════════════════════
-// SHORT THE RALLY 2.0: the hedge of the Command center plus one rule for bounces in a falling market.
-// Runs next to the original and does not change it (compute_short_the_rally_json.py in market-dashboard).
+// SHORT THE RALLY 2.0: the hedge that the Command center follows since 27 December 2026. Version 1.0, without the rule for
+// bounces in a falling market, is kept for comparison (compute_short_the_rally_json.py in market-dashboard).
 // ═══════════════════════════════════════════════════════════════
 const NAME = { index: "Buy and hold", one: "Version 1.0", two: "Version 2.0" };
 const around = (...a) => { const v = a.flat().filter((x) => x > 0); return [Math.min(...v) * 0.96, Math.max(...v) * 1.04]; }; // room for a log scale
@@ -51,7 +51,7 @@ export function RallyToday({ d }) {
         <h2 style={{ color: "var(--tl-light)" }}>{head}</h2>
         <p>{why}</p>
         {n.double && <p><b>Double pressure.</b> Yields are rising fast and defensive sectors lead, close to the high. On such days since 1968 the next month lost 1.8% on average, and a fall of 5% followed in 36% of cases instead of 16%. This is a warning, not a rule.</p>}
-        <p className="tl-sub">Version 2.0 is a study that runs beside the live model. The Command center still follows version 1.0.</p>
+        <p className="tl-sub">The Command center follows version 2.0. Version 1.0 is the same hedge without the rally rule and is kept for comparison.</p>
       </div>
       <Stats min={160}>
         <Stat label="Hedge, version 2.0" value={share(n.two)} tone="lit" sub={`Version 1.0 ${share(n.one)}`} />
@@ -86,7 +86,7 @@ export function RallyRecord({ d }) {
   return (
     <div className="tl-stack tl-first">
       <Section title="Is version 2.0 better?" sub={`${t.name}, to ${day(t.end || d.asOf)}`} aside={<Segmented ariaLabel="Period" options={d.tables.map((x) => [x.key, x.name])} value={per} onChange={setPer} />}
-        note={<>Decided at the close, traded at the next, with dividends, interest and 0.03% a trade. Upside and downside kept compare the average rising and falling month with the S&amp;P 500. Simulated: the rule was fixed on {day(d.frozen)} with these years in view.</>}>
+        note={<>Everything with futures. The Command center uses Treasuries for a part, its results are in the tab Evidence. Decided at the close, traded at the next, with dividends, interest and 0.03% a trade. Upside and downside kept compare the average rising and falling month with the S&amp;P 500. Simulated: the rule was fixed on {day(d.frozen)} with these years in view.</>}>
         <Table names={["Strategy", "A year", "Worst fall", <Term key="s">Sharpe</Term>, <Term key="o">Sortino</Term>, <Term key="c">Calmar</Term>, "Upside kept", "Downside kept", "Average hedge", "Hedge result a year"]}>
           {t.rows.map((r) => <tr key={r.key} className={r.key === "two" ? "lit" : undefined}><th scope="row">{NAME[r.key]}</th><td className="r">{pc(r.cagr)}</td><td className="r">{pc(r.fall, 0)}</td><td className="r">{num(r.sharpe, 2)}</td><td className="r">{num(r.sortino, 2)}</td><td className="r">{num(r.calmar, 2)}</td><td className="r">{pc(r.up, 0)}</td><td className="r">{pc(r.down, 0)}</td><td className="r">{r.key === "index" ? "—" : pc(r.size, 0)}</td><td className={`r ${r.cost == null ? "dim" : tone(r.cost)}`}>{r.cost == null ? "—" : signed(r.cost)}</td></tr>)}
         </Table>

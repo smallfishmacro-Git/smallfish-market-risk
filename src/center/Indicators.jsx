@@ -65,7 +65,7 @@ export function FromIndicators() {
       <KV label={<Term>Market Risk Score</Term>} sub="Volatility, trend and US breadth go into one formula for each horizon. The result is ranked among all days since 1980">How rough</KV>
       <KV label={<Term>Hedge Opportunity Score</Term>} sub="Near the high, times weak internals, times selling not exhausted. One zero makes the score zero">Worth hedging</KV>
       <KV label="Chance of a fall" sub="The average of a formula with volatility only and one with volatility, trend and breadth">How likely</KV>
-      <KV label="Decision" sub="Futures follow the Hedge Opportunity Score and the correlation alert. Large swings move stocks into Treasuries">What to do</KV>
+      <KV label="Decision" sub="Futures follow the Hedge Opportunity Score, the correlation alert and the rally hedge. Large swings move stocks into Treasuries">What to do</KV>
     </Section>
   );
 }

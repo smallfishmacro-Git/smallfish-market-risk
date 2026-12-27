@@ -40,7 +40,7 @@ export default function Scenarios({ d }) {
       <Section title="What the model would do" sub="Today against the scenario">
         <div className="mr-do" style={{ marginBottom: 14, padding: "14px 18px" }}><h2 style={{ fontSize: 22, color: "var(--tl-light)" }}>{m.text}</h2><p>{stateName(r.state, r.dd)}. {STATE[r.state][1]}.{r.rsi < 30 ? ` The RSI would be ${num(r.rsi)}, so selling counts as exhausted.` : ""}{r.W < 0.5 && d.action.futures > 0 ? " Market internals would have recovered." : ""}</p></div>
         <Table names={["", "Today", "Then", "Change"]}>{rows.map(([t, x, y, f]) => <tr key={t}><th scope="row" style={{ whiteSpace: "normal" }}>{t}</th><td className="r dim">{f(x)}</td><td className="r"><b>{f(y)}</b></td><td className="r">{change(x, y, f)}</td></tr>)}</Table>
-        <Note><b>Not a forecast.</b> The table shows how the formulas react. It does not say that the scenario is likely, and the model has no information about what comes next beyond the chances shown. Credit is only one of eight inputs of the internals, so it moves the result little. Internals shift every breadth reading by 15 or 30 points of its five-year ranking. The correlation alert is left out.</Note>
+        <Note><b>Not a forecast.</b> The table shows how the formulas react. It does not say that the scenario is likely, and the model has no information about what comes next beyond the chances shown. Credit is only one of eight inputs of the internals, so it moves the result little. Internals shift every breadth reading by 15 or 30 points of its five-year ranking. Yields and defensive sectors stay as they are today, and the correlation alert is left out.</Note>
       </Section>
     </div>
   );

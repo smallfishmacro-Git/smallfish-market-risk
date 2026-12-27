@@ -21,6 +21,7 @@ const STATE = {
   Normal: { name: "Normal", short: "Nothing unusual. Protection has been a steady cost" },
   Elevated: { name: "Higher risk, but no hedge", short: "Falls are more likely than usual, yet stocks still paid well on average" },
   "Late stage": { name: "Late stage, protection is dear", short: "Swings are large and options already price them. Hold less stock instead of buying protection" },
+  Rally: { name: "Bounce in a falling market", short: "The index is below its 200-day average and has bounced under pressure. Most of these hedges lose a little, a few long falls pay for them" },
   Exhaustion: { name: "Selling is exhausted", short: "Another fall is likely, but so is a rebound. Too late for a new hedge" },
 };
 const FIRST = ["Attractive", "Normal", "Elevated", "Late stage", "Exhaustion"];

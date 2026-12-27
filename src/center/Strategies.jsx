@@ -44,7 +44,7 @@ function Card({ i, d, f, open, onToggle }) {
     <Item wide name={s.name} sub={s.side} open={open} onToggle={onToggle} aside={<><Signal kind={kind}>{word}</Signal>{i.size > 0 && <b className="tl-num">{share(i.size)}</b>}</>} line={i.why + "."}>
       <dl className="mr-facts">
         <Fact label="Instrument">{s.instrument}</Fact>
-        <Fact label="Hold for">{i.status !== "wait" && i.key !== "treasuries" && d.readings.tier > 0 ? `Until a closing condition is met, at most ${Math.max(0, 63 - d.readings.held)} more sessions` : s.horizon}</Fact>
+        <Fact label="Hold for">{i.status !== "wait" && i.key !== "treasuries" && d.readings.tier > 0 ? `Until a closing condition is met, at most ${Math.max(0, 63 - d.readings.heldTier)} more sessions` : s.horizon}</Fact>
         {i.status !== "wait" && <Details k={i.key} size={i.size} d={d} f={f} />}
         <Fact label="Enter when">{s.when}</Fact>
         <Fact label="Leave when">{s.exit}</Fact>

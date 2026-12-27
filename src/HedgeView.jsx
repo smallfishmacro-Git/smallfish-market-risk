@@ -49,14 +49,14 @@ const bucketOf = (h) => h <= 0 ? 0 : h < 50 ? 1 : h < 70 ? 2 : 3;
 export function ScoreChart({ data }) {
   const [tf, setTf] = useState("2Y"), [h, setH] = useState("21");
   const s = useMemo(() => {
-    const c = data.series, on = c.dates.map((_, i) => Math.max(c.tier[i], c.alert[i]));
+    const c = data.series, on = c.dates.map((_, i) => Math.max(c.tier[i], c.alert[i], c.rally?.[i] || 0));
     const { dates, arrays: [spx, H, risk, hedge] } = sliceByTf(c.dates, [c.spx, c.H, c[`m${h}`], on], tf);
     return { dates, spx, H, risk, hedge };
   }, [data, tf, h]);
   const lo = Math.min(...s.spx.filter(Boolean)), hi = Math.max(...s.spx.filter(Boolean));
   return (
           <Section title="S&P 500 and the two scores" aside={<Range options={TF_LIST} value={tf} onChange={setTf} />} note={<>
-            <b>How to read it.</b> The bands are the times with a tactical hedge. The lit line asks whether protection is worth buying now, the grey line how rough the market could get.
+            <b>How to read it.</b> The bands are the times with a tactical hedge. Below the 200-day average it is the rally hedge, which does not depend on the two scores. The lit line asks whether protection is worth buying now, the grey line how rough the market could get.
             High risk alone is no reason to open a hedge: after such days the market rose as much as after any other.
           </>}>
             <div style={{ marginBottom: 10 }}><Segmented label="Risk for" options={HORIZONS} value={h} onChange={setH} /></div>
@@ -150,7 +150,7 @@ export function RiskDrivers({ data }) {
 }
 
 // ---------- every hedge so far ----------
-const WHY = { "All hedges": null, "Opportunity score": "Score", "Correlation alert": "Alert" };
+const WHY = { "All hedges": null, "Opportunity score": "Score", "Correlation alert": "Alert", "Rally hedge": "Rally" };
 export function PastHedges({ data }) {
   const names = Object.keys(WHY), [only, setOnly] = useState(names[0]), [all, setAll] = useState(false);
   const rows = data.hedges.filter((r) => !WHY[only] || r.why === WHY[only]), done = rows.filter((r) => r.end), won = done.filter((r) => r.result > 0);
@@ -163,7 +163,7 @@ export function PastHedges({ data }) {
         <Stat label="Average winner" value={pct(mean(won))} tone="lit" sub="Added to the portfolio" />
         <Stat label="Average loser" value={pct(mean(done.filter((r) => r.result <= 0)))} tone="dim" sub="Cost to the portfolio" />
       </Stats>
-      <Section title="Large falls since 1966" sub="Every fall of 10% or more from a record high, from top to bottom" note="With dividends and costs, simulated. The correlation alert exists only since 2007, the opportunity score since 1968.">
+      <Section title="Large falls since 1966" sub="Every fall of 10% or more from a record high, from top to bottom" note="With dividends and costs, simulated. Fixed results of version 1.0, before the rally hedge was added. The tab Short the Rally shows both versions in every fall. The correlation alert exists only since 2007, the opportunity score since 1968.">
         <Table tight names={["Top", "Bottom", "Signal near the top", "S&P 500", "With the system", "Average hedge"]} left={["Bottom", "Signal near the top"]}>
           {data.study.episodes.slice().reverse().map((e) => <tr key={e.peak} style={{ whiteSpace: "nowrap" }}><th scope="row">{day(e.peak)}</th><td>{day(e.trough)}</td><td>{e.src ? <Signal kind="on">{e.src === "HOS" ? "Score" : "Alert"}, {day(e.first)}</Signal> : <Signal kind="ring">None</Signal>}</td><td className="r down">{pc(e.mkt)}</td><td className={`r ${tone(e.with_final)}`}>{signed(e.with_final)}</td><td className="r">{share(e.avg_hedge)}</td></tr>)}
         </Table>
@@ -171,7 +171,7 @@ export function PastHedges({ data }) {
       <Section title="Every tactical hedge" sub={`${all ? rows.length : Math.min(15, rows.length)} of ${rows.length} shown`} aside={<Segmented ariaLabel="Which hedges" options={names} value={only} onChange={setOnly} />}
         note="Decided at the close and traded at the next one. The last column is what the hedge added to a portfolio of stocks, at the size it had. The volatility brake is not in this list.">
         <Table tight names={["Opened", "Closed", "Opened by", "Largest size", "Sessions", "Below the high", "S&P 500 while on", "Added"]} left={["Closed", "Opened by"]}>
-          {rows.slice().reverse().slice(0, all ? undefined : 15).map((r) => <tr key={r.start} className={r.end ? undefined : "lit"} style={{ whiteSpace: "nowrap" }}><th scope="row">{day(r.start)}</th><td>{r.end ? day(r.end) : "Open"}</td><td>{r.why === "Score" ? "Opportunity score" : "Correlation alert"}</td><td className="r">{share(r.size)}</td><td className="r">{r.days}</td><td className="r">{pct(r.dd)}</td><td className={`r ${tone(r.move)}`}>{pct(r.move)}</td><td className={`r ${tone(r.result)}`}>{pct(r.result)}</td></tr>)}
+          {rows.slice().reverse().slice(0, all ? undefined : 15).map((r) => <tr key={r.start} className={r.end ? undefined : "lit"} style={{ whiteSpace: "nowrap" }}><th scope="row">{day(r.start)}</th><td>{r.end ? day(r.end) : "Open"}</td><td>{Object.keys(WHY).find((k) => WHY[k] === r.why)}</td><td className="r">{share(r.size)}</td><td className="r">{r.days}</td><td className="r">{pct(r.dd)}</td><td className={`r ${tone(r.move)}`}>{pct(r.move)}</td><td className={`r ${tone(r.result)}`}>{pct(r.result)}</td></tr>)}
         </Table>
         {rows.length > 15 && <button type="button" className="tl-btn" style={{ marginTop: 12 }} onClick={() => setAll(!all)}>{all ? "Show the last 15" : `Show all ${rows.length}`}</button>}
       </Section>
@@ -207,7 +207,7 @@ export function Tests({ data }) {
     <div className="tl-cols tl-first" style={{ "--cols": "minmax(0, 1.25fr) minmax(0, 1fr)" }}>
       <div className="tl-stack">
         <AfterScore data={data} />
-        <Section title="More rules that were tested" sub={`${b.evidence}. Fixed on ${day(data.frozen)}`} aside={<Segmented ariaLabel="Period" options={names} value={per} onChange={setPer} />} note="Return per risk is the Sharpe ratio. Gains and losses kept: share of the market's average up and down month.">
+        <Section title="More rules that were tested" sub={`Version 1.0, before the rally hedge. ${b.evidence}`} aside={<Segmented ariaLabel="Period" options={names} value={per} onChange={setPer} />} note="The tests of the rally hedge are in the tab Short the Rally. Return per risk is the Sharpe ratio. Gains and losses kept: share of the market's average up and down month.">
           <Table names={["Rule", "A year", "Worst fall", "Return per risk", "Gains kept", "Losses kept", "Average hedge"]}>
             {[...b.rows, ...vixy].map((r) => <tr key={r.rule} className={r.rule === "Combined system" ? "lit" : undefined}><th scope="row">{RULES[r.rule] || r.rule}</th><td className="r">{pc(r.CAGR)}</td><td className="r">{pc(r.MaxDD)}</td><td className="r">{num(r.Sharpe, 2)}</td><td className="r">{pc(r.up, 0)}</td><td className="r">{pc(r.down, 0)}</td><td className="r">{r.avgH == null ? dash : pc(r.avgH, 0)}</td></tr>)}
           </Table>
@@ -218,7 +218,7 @@ export function Tests({ data }) {
           {s.unseen.map(([a, t, ok]) => <KV key={a} label={a} sub={t}><Signal kind={ok ? "on" : "ring"}>{ok ? "Passed" : "Missed"}</Signal></KV>)}
         </Section>
         <Section title="Return per risk by period">
-          <Table names={["Years", "S&P 500", "With the system"]}>{s.eras.map(([a, z, r]) => <tr key={a}><th scope="row">{a} to {z}</th><td className="r">{num(r.none, 2)}</td><td className={`r ${r.combined >= r.none ? "up" : "down"}`}>{num(r.combined, 2)}</td></tr>)}</Table>
+          <Table names={["Years", "S&P 500", "Version 1.0"]}>{s.eras.map(([a, z, r]) => <tr key={a}><th scope="row">{a} to {z}</th><td className="r">{num(r.none, 2)}</td><td className={`r ${r.combined >= r.none ? "up" : "down"}`}>{num(r.combined, 2)}</td></tr>)}</Table>
         </Section>
         <Section title="Known weaknesses">
           <KV label="Few events" sub="67 score hedges and about 20 large falls since 1968" />
