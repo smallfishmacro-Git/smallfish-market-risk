@@ -2,14 +2,26 @@ import { TL } from "../taillight/tokens.js";
 import { TONE, Tip, niceTicks, textWidth, useReading, useWidth } from "../taillight/chart.jsx";
 
 /** One reading on a scale, with the levels that matter. marks: [{ at, label }]. */
-export function Meter({ name, value, text, max = 100, marks = [], lit, sub }) {
+export function Meter({ name, value, text, max = 100, marks = [], lit, sub, children }) {
   const at = (v) => `${Math.max(0, Math.min(100, (v / max) * 100))}%`;
   return (
     <div className={`sm-meter${lit ? " lit" : ""}`}>
       <div className="sm-meter-head"><span>{name}</span><b>{text}</b></div>
       {value != null && <div className="sm-track" aria-hidden="true"><i style={{ width: at(value) }} />{marks.map((m) => <s key={m.at} style={{ left: at(m.at) }} />)}</div>}
       {value != null && marks.length > 0 && <div className="sm-marks">{marks.map((m) => <span key={m.at} style={{ left: at(m.at) }} className={m.at / max > 0.8 ? "end" : m.at / max < 0.15 ? "start" : undefined}>{m.label}</span>)}</div>}
+      {children}
       {sub && <div className="sm-sub">{sub}</div>}
+    </div>
+  );
+}
+
+/** Closes in a row that a hedge size still needs: one dot each, two in all. now: this size is the one in force. */
+export function Steps({ rows }) {
+  return (
+    <div className="sm-steps">{rows.map((r) => (
+      <div key={r.name} className={r.now ? "now" : undefined}><b>{r.name}</b><span>{r.need}</span>
+        <span className="sm-dots" aria-hidden="true"><i className={r.done > 0 ? "on" : undefined} /><i className={r.done > 1 ? "on" : undefined} /></span><em>{r.now ? "In force" : r.done > 1 ? "Reached" : `${r.done} of 2`}</em>
+      </div>))}
     </div>
   );
 }
