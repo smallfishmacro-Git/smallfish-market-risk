@@ -55,7 +55,7 @@ function Now({ d }) {
   );
 }
 
-const HEAD = { RAISE: "Raise protection when", OPEN: "Open protection when", CLOSE: "Close protection when", CUT: "Hold less stock when" };
+const HEAD = { RAISE: "Raise protection when", OPEN: "Open protection when", CLOSE: "Close protection when", CUT: "Volatility rule: lower stock exposure when" };
 function Triggers({ d }) {
   const t = d.triggers, on = d.action.futures > 0, order = on ? ["RAISE", "CLOSE", "CUT", "OPEN"] : ["OPEN", "CUT", "CLOSE", "RAISE"];
   return (

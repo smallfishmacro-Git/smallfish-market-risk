@@ -20,7 +20,7 @@ const STATE = {
   Attractive: { name: "Attractive moment to hedge", short: "The index is near its high, but fewer stocks and countries carry it" },
   Normal: { name: "Normal", short: "Nothing unusual. Protection has been a steady cost" },
   Elevated: { name: "Higher risk, but no hedge", short: "Falls are more likely than usual, yet stocks still paid well on average" },
-  "Late stage": { name: "Late stage, protection is dear", short: "Swings are large and options already price them. Hold less stock instead of buying protection" },
+  "Late stage": { name: "Late stage, protection is dear", short: "Swings are large and options already price them. Sell part of the stocks instead of buying protection" },
   Rally: { name: "Bounce in a falling market", short: "The index is below its 200-day average and has bounced under pressure. Most of these hedges lose a little, a few long falls pay for them" },
   Exhaustion: { name: "Selling is exhausted", short: "Another fall is likely, but so is a rebound. Too late for a new hedge" },
 };
@@ -125,7 +125,7 @@ const EIGHT = { "Fall probability": "Chance of a 5% fall at 25% or more", "Marke
 const STRUCT = { "Put 40d, 45 days": "Put, delta 0.40, 45 days", "Put 25d, 45 days": "Put, delta 0.25, 45 days", "Put 10d, 45 days": "Put, delta 0.10, 45 days", "Put 40d, 90 days": "Put, delta 0.40, 90 days", "Put spread 40/15, 45 days": "Put spread, 45 days", "Put spread 40/15, 90 days": "Put spread, 90 days", "Put ratio 1x2 40/15, 45 days": "Put ratio spread, buy 1 sell 2", "Put calendar 30/90 days": "Put calendar, 30 and 90 days", "Put diagonal 30/90 days": "Put diagonal, 30 and 90 days", "Collar 25/25, 45 days": "Collar, 45 days" };
 const GUIDE = [
   ["Micro E-mini futures (MES)", "First choice when the hedge signal is on", "Cheapest and exact. Needs margin, trades almost around the clock, rolls every quarter. NQ and RTY fall more than the S&P 500, but follow it less closely"],
-  ["Fewer stocks, more bills or Treasuries", "First choice when swings are large", "Same protection as futures without margin. May trigger taxes. Treasuries can fall together with stocks, as in 2022"],
+  ["Sell stocks, buy bills or Treasuries", "First choice when swings are large", "Same protection as futures without margin. May trigger taxes. Treasuries can fall together with stocks, as in 2022"],
   ["Put spread", "Hedge signal on, and a rally must not hurt", "The most you can lose is the premium. Protection ends at the lower strike"],
   ["Inverse funds (SH, PSQ, RWM)", "Small accounts, for days to a few weeks", "They reset every day, so results drift. SDS and QID drift about four times as much"],
   ["VIXY, VIXM", "Only while the hedge signal is on, and small", "In every other state VIXY lost 5% to 8% a month. A few spikes make all the profit"],

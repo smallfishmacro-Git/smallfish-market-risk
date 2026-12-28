@@ -1,6 +1,6 @@
 # Market risk
 
-The hedge side of the SmallFishMacro tools: how risky is the market, what to do now, what would change the plan, with which instrument, and how well the rules did. Vite and React 18, deployed by Vercel on every push. `npm run dev`, `npm run build`.
+The hedge side of the SmallFishMacro tools: what to do now, how risky the market is, how to hedge, and how well the rules did. Four pages built around charts, with little text. Vite and React 18, deployed by Vercel on every push. `npm run dev`, `npm run build`.
 
 ## Where the figures come from
 
@@ -20,7 +20,8 @@ Research, forecast and decision live in the repository `market-dashboard`. This 
 ## Code
 
 - `src/App.jsx`: tabs, addresses (`#hedges`, `#evidence/time`), loading. A tab reads only its own files, and a missing file affects only its tab.
-- `src/center/`: `CommandCenter`, `Strategies` (with the calculator), `Playbook`, `Scenarios`, `Evidence`, `Indicators`. `calc.js` holds the arithmetic, `handbook.js` the texts of the strategies and the glossary.
+- `src/simple/`: the four pages, `Today`, `Risk`, `Hedge` and `Results`, and their small charts (`visuals.jsx`).
+- `src/center/`: the detailed pages behind the footer link "All details and earlier models" (`#center`): `CommandCenter`, `Strategies` (with the calculator), `Playbook`, `Scenarios`, `Evidence`, `Indicators`. `calc.js` holds the arithmetic of the calculator on both levels, `handbook.js` the texts of the strategies and the glossary.
 - `src/HedgeView.jsx`, `src/DrawdownView.jsx`: the parts for scores, past hedges, tests and chances.
 - `src/taillight/`: the design system.
 

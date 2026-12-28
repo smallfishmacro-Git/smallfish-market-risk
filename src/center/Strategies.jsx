@@ -59,7 +59,7 @@ function Card({ i, d, f, open, onToggle }) {
 
 // ---------- calculator ----------
 const LEVELS = [0.1, 0.2, 0.3, 0.5, 1], QUICK = [100000, 250000, 500000, 1000000];
-const GROUPS = [["future", "Futures"], ["fund", "Inverse funds"], ["option", "SPY options"], ["cash", "Fewer stocks"]];
+const GROUPS = [["future", "Futures"], ["fund", "Inverse funds"], ["option", "SPY options"], ["cash", "Sell stocks"]];
 function Calculator({ d, f }) {
   const [text, setText] = useState("100000"), [group, setGroup] = useState("future"), [code, setCode] = useState("MES"), model = d.action.futures;
   const equity = Math.min(1e9, Math.max(0, Number(text.replace(/[^0-9.]/g, "")) || 0)), list = d.prices.list.filter((x) => x.kind === group), x = list.find((q) => q.code === code) || list[0];

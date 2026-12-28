@@ -22,7 +22,7 @@ export const STRATEGIES = {
     evidence: (d) => month(d, "future"),
   },
   cash: {
-    name: "Hold fewer stocks", instrument: "The stocks you own, and Treasury bills or a bill fund such as BIL", side: "Sell part of the stocks", horizon: "As long as the hedge signal is on",
+    name: "Sell stocks instead", instrument: "The stocks you own, and Treasury bills or a bill fund such as BIL", side: "Sell part of the stocks", horizon: "As long as the hedge signal is on",
     what: "You sell part of the portfolio and keep the money in Treasury bills. This protects as much as a short future of the same size.",
     market: "The same as for futures, for an account that cannot trade them.",
     when: OPEN, exit: `${CLOSE} Then buy the stocks back.`, how: "Sell a slice of an index fund first, because that needs one order. Put the money in Treasury bills until the exit.",

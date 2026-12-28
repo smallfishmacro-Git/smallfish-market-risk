@@ -29,3 +29,48 @@
 @media (max-width: 620px) { .mr-facts { grid-template-columns: minmax(0, 1fr); } .mr-do { padding: 15px 16px 17px; } .mr-knobs .tl-seg-label { min-width: 100%; } }
 @media (max-width: 620px) { .tl-item-name .tl-sub { white-space: normal; } .tl-item-aside { flex-wrap: wrap; } }
 @media (max-width: 620px) { .tl-item-head.wide > .tl-item-name:first-child { grid-column: 1 / 3; } .tl-item-head.wide > .tl-item-name:first-child ~ .tl-item-aside { grid-column: 1 / -1; } }
+/* The simple pages (28 December 2026) */
+.sm-answer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 40px; align-items: center; margin-top: 18px; padding: 22px 26px; border-radius: 12px; background: var(--tl-raised); }
+.sm-answer h2 { font-size: clamp(27px, 3.1vw, 44px); line-height: 1.06; font-weight: 800; font-stretch: 112%; letter-spacing: -0.026em; color: var(--tl-light); text-wrap: balance; }
+.sm-answer p { margin-top: 9px; font-size: 14px; color: var(--tl-soft); }
+.sm-split { display: flex; gap: 3px; height: 62px; }
+.sm-split span { flex: 1 1 0; min-width: 44px; display: flex; flex-direction: column; justify-content: center; padding: 0 13px; border-radius: 6px; font-size: 12.5px; font-weight: 600; line-height: 1.2; overflow: hidden; }
+.sm-split b { font-size: 21px; font-weight: 780; font-variant-numeric: tabular-nums; }
+.sm-split .s { background: var(--tl-g3); color: #fff; }
+.sm-split .h { background: var(--tl-light); color: var(--tl-page); }
+.sm-split .h b { color: inherit; }
+.sm-split .c { background: var(--tl-off); color: var(--tl-text); }
+.sm-meter { padding: 9px 0 11px; }
+.sm-meter-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 560; color: var(--tl-soft); }
+.sm-meter-head b { font-weight: 740; color: var(--tl-text); font-variant-numeric: tabular-nums; }
+.sm-meter.lit .sm-meter-head b { color: var(--tl-light); }
+.sm-track { position: relative; height: 10px; margin-top: 7px; border-radius: 5px; background: var(--tl-grid); }
+.sm-track i { display: block; height: 100%; border-radius: 5px; background: var(--tl-g2); }
+.sm-meter.lit .sm-track i { background: var(--tl-light); }
+.sm-track s { position: absolute; top: -4px; width: 2px; height: 18px; margin-left: -1px; background: var(--tl-text); box-shadow: 0 0 0 1.5px var(--tl-page); }
+.sm-marks { position: relative; height: 17px; margin-top: 6px; font-size: 12px; font-weight: 520; color: var(--tl-quiet); }
+.sm-marks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.sm-marks span.end { transform: translateX(-100%); }
+.sm-marks span.start { transform: none; }
+.sm-sub { margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: var(--tl-quiet); }
+.sm-larger { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+.sm-line { margin: 4px 0 0; font-size: 13.5px; color: var(--tl-soft); }
+.sm-line b { color: var(--tl-text); font-weight: 720; }
+.sm-pairs { display: grid; gap: 13px; margin-top: 12px; }
+.sm-pair { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; align-items: center; }
+.sm-pair-name { font-size: 13.5px; font-weight: 560; line-height: 1.25; color: var(--tl-soft); }
+.sm-pair-bars { display: grid; gap: 3px; }
+.sm-pair-bars > span { display: flex; align-items: center; gap: 7px; height: 14px; }
+.sm-pair-bars i { display: block; height: 11px; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--tl-g3); }
+.sm-pair-bars .a i { background: var(--tl-light); }
+.sm-pair-bars em { font-style: normal; font-size: 12.5px; font-weight: 560; color: var(--tl-quiet); font-variant-numeric: tabular-nums; }
+.sm-pair-bars .a em { font-weight: 720; color: var(--tl-text); }
+.sm-pair-bars .sm-sign { position: relative; display: block; border-left: 0; }
+.sm-sign::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1.5px; background: var(--tl-base); }
+.sm-sign i, .sm-sign em { position: absolute; top: 1px; line-height: 12px; }
+.sm-sign i { border-radius: 2px; }
+.sm-pick button { display: block; width: 100%; text-align: left; padding: 0 10px; margin: 0 -10px; width: calc(100% + 20px); border-radius: 8px; }
+.sm-pick button[aria-pressed="true"] { background: var(--tl-band); }
+.sm-form { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
+.sm-details { margin: 16px 0 4px; }
+@media (max-width: 760px) { .sm-answer { grid-template-columns: minmax(0, 1fr); padding: 18px; } .sm-pair { grid-template-columns: 96px minmax(0, 1fr); } }
