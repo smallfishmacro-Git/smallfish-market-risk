@@ -13,6 +13,8 @@ import { Meter, Steps } from "./visuals.jsx";
 // from market_risk_center.json, the levels below are those of market_risk_strategy.py and compute_short_the_rally_json.py.
 // ═══════════════════════════════════════════════════════════════
 const p = share;
+/** One decimal, never rounded up: 69.8 must not read as 70 next to a rule that needs 70. */
+const points = (v) => num(Math.floor(v * 10 + 1e-6) / 10, 1);
 /** The action as an order. */
 export function order(a) {
   const f = p(a.futures), left = p(a.stocks);
@@ -28,8 +30,8 @@ function Exposure({ a }) {
 
 /** What the next close can change, when the first of two closes is in. */
 export function nextClose(r) {
-  if (r.H >= 70 && r.tier < 1) return `Hedge score ${num(r.H)}: first close at 70 or more. A second one in a row ${r.tactical > 0 ? "raises the hedge to 100%" : "opens a 100% hedge"}.`;
-  if (r.H >= 50 && r.tactical === 0) return `Hedge score ${num(r.H)}: first close at 50 or more. A second one in a row opens a 50% hedge.`;
+  if (r.H >= 70 && r.tier < 1) return `Hedge score ${points(r.H)}: first close at 70 or more. A second one in a row ${r.tactical > 0 ? "raises the hedge to 100%" : "opens a 100% hedge"}.`;
+  if (r.H >= 50 && r.tactical === 0) return `Hedge score ${points(r.H)}: first close at 50 or more. A second one in a row opens a 50% hedge.`;
   if (r.rallyReady && r.tactical === 0) return "Rally hedge: first close with all conditions met. A second one in a row opens a 50% hedge.";
   return null;
 }
@@ -47,10 +49,10 @@ function Rules({ d, m }) {
   return (
     <>
       <Section title="Opens a hedge" sub="Any one of three">
-        <Meter name="Hedge score" lit={tier} value={r.H} text={`${num(r.H)} points`} marks={[{ at: 50, label: "50" }, { at: 70, label: "70" }]}>
+        <Meter name="Hedge score" lit={tier} value={r.H} text={`${points(r.H)} points`} marks={[{ at: 50, label: "50" }, { at: 70, label: "70" }]}>
           <Steps rows={[{ name: "50% hedge", need: "two closes at 50 or more", done: r.tier >= 0.5 ? 2 : r.H >= 50 ? 1 : 0, now: r.tier === 0.5 }, { name: "100% hedge", need: "two closes at 70 or more", done: r.tier >= 1 ? 2 : r.H >= 70 ? 1 : 0, now: r.tier >= 1 }]} />
         </Meter>
-        <Meter name="Rally hedge" lit={rally} value={push} text={`${num(push)} points`} marks={[{ at: 65, label: "65" }]} sub={`Pressure from yields and sectors. S&P 500 ${num(Math.abs(r.b200) * 100, 1)}% ${below ? "below" : "above"} its 200-day average, must be below`}>
+        <Meter name="Rally hedge" lit={rally} value={push} text={`${points(push)} points`} marks={[{ at: 65, label: "65" }]} sub={`Pressure from yields and sectors. S&P 500 ${num(Math.abs(r.b200) * 100, 1)}% ${below ? "below" : "above"} its 200-day average, must be below`}>
           <Steps rows={[{ name: "50% hedge", need: "two closes at 65 or more", done: rally ? 2 : r.rallyReady ? 1 : 0, now: rally }]} />
         </Meter>
         <Meter name="Correlation alert" lit={alert} text={alert ? "On" : "Off"} sub={corr ? `S&P 500 with VIX ${num(corr.vix, 2)}, VVIX ${num(corr.vvix, 2)}, gold ${num(corr.gold, 2)}. One close opens a 50% hedge` : "One close opens a 50% hedge"} />
