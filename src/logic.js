@@ -60,12 +60,17 @@ const BT_HORIZONS = [
   { key: "1M", days: 21 }, { key: "3M", days: 63 }, { key: "6M", days: 126 }, { key: "1Y", days: 252 }, { key: "3Y", days: 756 },
 ];
 
+/** The series on the days the market traded. The health model is stored for every calendar day, with the last close repeated on weekends and holidays. */
+function sessionsOnly({ dates, spx, composite }) {
+  const keep = dates.map((d, i) => i).filter((i) => { const w = new Date(`${dates[i]}T12:00:00Z`).getUTCDay(); return w > 0 && w < 6 && (i === 0 || spx[i] !== spx[i - 1]); });
+  return { dates: keep.map((i) => dates[i]), spx: keep.map((i) => spx[i]), composite: keep.map((i) => composite[i]) };
+}
 function computeBacktest(data, model, threshold, dateRange) {
   if (!data) return null;
   const src = model === "THM" ? data.thm : data.lt;
   if (!src?.dates?.length) return null;
 
-  const { dates, spx, trend, composite } = src;
+  const { dates, spx, composite } = sessionsOnly(src);
   const n = dates.length;
 
   // Apply date range
@@ -135,15 +140,17 @@ function computeBacktest(data, model, threshold, dateRange) {
   // Summary
   const bullDays = bull.filter((b) => b === 1).length;
   const bearDays = bull.filter((b) => b === 0).length;
-  let peak = 0, maxDD = 0;
-  for (const v of eqStrategy) { if (v > peak) peak = v; const dd = (peak - v) / peak; if (dd > maxDD) maxDD = dd; }
+  const worst = (a) => { let peak = 0, w = 0; for (const v of a) { peak = Math.max(peak, v); w = Math.max(w, (peak - v) / peak); } return w; };
+  const maxDD = worst(eqStrategy), bhMaxDD = worst(eqBuyHold), years = (new Date(eqDates[eqDates.length - 1]) - new Date(eqDates[0])) / 31557600000;
+  const yearly = (a) => (years >= 1 ? (a[a.length - 1] / a[0]) ** (1 / years) - 1 : null);
+  const sharpe = (a) => { const r = a.slice(1).map((v, i) => v / a[i] - 1), mean = r.reduce((x, y) => x + y, 0) / r.length, sd = Math.sqrt(r.reduce((x, y) => x + (y - mean) ** 2, 0) / r.length); return sd > 0 ? (mean / sd) * Math.sqrt(252) : null; };
   const totalReturn = eqStrategy.length >= 2 ? (eqStrategy[eqStrategy.length - 1] / eqStrategy[0] - 1) : 0;
   const bhReturn = eqBuyHold.length >= 2 ? (eqBuyHold[eqBuyHold.length - 1] / eqBuyHold[0] - 1) : 0;
 
   return {
     trades, equity: { dates: eqDates, strategy: eqStrategy, buyHold: eqBuyHold },
     horizonStats,
-    stats: { entries: entries.length, bullDays, bearDays, totalReturn, bhReturn, maxDD },
+    stats: { entries: entries.length, bullDays, bearDays, totalReturn, bhReturn, maxDD, bhMaxDD, cagr: yearly(eqStrategy), bhCagr: yearly(eqBuyHold), sharpe: sharpe(eqStrategy), bhSharpe: sharpe(eqBuyHold) },
   };
 }
 

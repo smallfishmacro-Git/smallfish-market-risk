@@ -19,6 +19,7 @@ import { Ready } from "./center/ui.jsx";
 import Today from "./simple/Today.jsx";
 import Hedge from "./simple/Hedge.jsx";
 import { Drivers, Outlook } from "./simple/Risk.jsx";
+import Health from "./simple/Health.jsx";
 import { EveryHedge, Record } from "./simple/Results.jsx";
 
 // ═══════════════════════════════════════════════════════════════
@@ -476,7 +477,7 @@ function RiskRegimeView({ data, loading, error, onRetry }) {
 // ═══════════════════════════════════════════════════════════════
 // Main App. Each tab has an address, such as /#hedges, and reads only the files it needs.
 // ═══════════════════════════════════════════════════════════════
-const TABS = [["NOW", "Today"], ["RISK", "Risk"], ["HEDGE", "Hedge"], ["RESULTS", "Results"]];
+const TABS = [["NOW", "Today"], ["RISK", "Risk"], ["HEALTH", "Trend Health"], ["HEDGE", "Hedge"], ["RESULTS", "Results"]];
 // Everything else keeps its address and is reached from the link at the foot of the page.
 const DETAILS = [["CENTER", "Reasons"], ["CHANCES", "Chances of a fall"], ["HEDGES", "Hedging strategies"], ["RALLY", "Short the Rally"], ["EVIDENCE", "Evidence"], ["PLAYBOOK", "Strategy playbook"], ["INDICATORS", "Indicators"], ["SCENARIOS", "Scenarios"], ["EARLIER", "Earlier models"]];
 const VIEWS = {
@@ -498,8 +499,8 @@ export default function App() {
   useEffect(() => { const f = () => setPlace(fromHash()); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
   const go = (t, v) => { window.location.hash = (v ? `${t}/${v}` : t).toLowerCase(); window.scrollTo(0, 0); };
   const at = (...t) => t.some((k) => k === tab || k === `${tab}/${view}`);
-  const health = useLatest(getData, at("EARLIER"));
-  const center = useLatest(getCenter, at("NOW", "RISK", "HEDGE", "CENTER", "HEDGES", "PLAYBOOK", "INDICATORS", "SCENARIOS"));
+  const health = useLatest(getData, at("HEALTH", "EARLIER"));
+  const center = useLatest(getCenter, at("NOW", "RISK", "HEALTH", "HEDGE", "CENTER", "HEDGES", "PLAYBOOK", "INDICATORS", "SCENARIOS"));
   const model = useLatest(getModel, at("NOW", "RESULTS", "CENTER", "INDICATORS", "EVIDENCE/TIME", "EVIDENCE/HEDGES", "EVIDENCE/SIMILAR", "EVIDENCE/TESTS"));
   const chances = useLatest(getDrawdown, at("RISK", "HEDGE", "CHANCES", "HEDGES", "PLAYBOOK", "EVIDENCE/TIME"));
   const evidence = useLatest(getEvidence, at("RISK", "RESULTS", "EVIDENCE/BACKTESTS", "EVIDENCE/TIME", "INDICATORS"));
@@ -515,6 +516,7 @@ export default function App() {
       <Ready of={chances} need={(d) => d.matrix && d.series} waiting="Reading the forecasts">{(f) => <Outlook f={f} />}</Ready>
       <Ready of={center} need={(d) => d.components} waiting="Reading the indicators" dated>{(d) => <Drivers d={d} e={evidence.data} />}</Ready>
     </>,
+    HEALTH: () => <Ready of={health} need={(d) => d.thm?.dates?.length} waiting="Reading Trend Health">{(d) => <Health data={d} />}</Ready>,
     HEDGE: () => <Ready of={center} need={(d) => d.prices} waiting="Reading prices">{(d) => <Hedge d={d} f={chances.data} />}</Ready>,
     RESULTS: () => <>
       <Ready of={evidence} need={(e) => e.tables && e.curve} waiting="Reading the results">{(e) => <Record e={e} m={model.data} />}</Ready>

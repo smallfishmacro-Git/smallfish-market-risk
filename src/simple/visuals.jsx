@@ -26,9 +26,9 @@ export function Steps({ rows }) {
   );
 }
 
-/** Two values per row on one scale: the lit bar and the grey one to compare it with. rows: [{ name, a, b }]; a null value leaves a gap, and with loss a gain draws no bar. */
-export function Pairs({ rows, format, names, max, loss }) {
-  const top = max || Math.max(...rows.flatMap((r) => [Math.abs(r.a ?? 0), Math.abs(r.b ?? 0)])) || 1, w = (v) => (loss && v > 0 ? 0 : Math.abs(v ?? 0) / top);
+/** Two values per row on one scale: the lit bar and the grey one to compare it with. rows: [{ name, a, b }]; a null value leaves a gap. sign: draw bars only for gains (1) or losses (-1). */
+export function Pairs({ rows, format, names, max, sign = 0 }) {
+  const top = max || Math.max(...rows.flatMap((r) => [Math.abs(r.a ?? 0), Math.abs(r.b ?? 0)])) || 1, w = (v) => (v * sign < 0 ? 0 : Math.abs(v ?? 0) / top);
   return (
     <div>
       <div className="tl-key">{names.map((n, i) => <span key={n} className="tl-key-item"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" fill={i ? TL.g3 : TL.light} /></svg>{n}</span>)}</div>

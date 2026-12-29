@@ -81,7 +81,7 @@ function History({ m }) {
       <TimeChart dates={c.dates} height={narrow ? 470 : 780} label="S&P 500, hedge score and protection" bands={bands} keyItems={[{ name: "Hedged with futures", shape: "bar", tone: "light" }, { name: "Volatility rule", shape: "bar", tone: "g3" }]}
         panels={[
           { title: "S&P 500", share: 1.7, scale: "log", domain: [Math.min(...ok) * 0.98, Math.max(...ok) * 1.02], format: (v) => num(v), lines: [{ values: c.spx, tone: "text", end: "" }] },
-          { title: "Hedge score, points", share: 0.8, domain: [0, 100], ticks: [0, 50, 70, 100], lines: [{ values: c.H, tone: "g1", end: "" }] },
+          { title: "Hedge score, points", share: 0.8, domain: [0, 100], ticks: [0, 50, 70, 100], lines: [{ values: c.H, tone: "light", end: "" }] },
           { title: "Protection, share of stocks", share: 0.8, domain: [0, 100], ticks: [0, 50, 100], format: (v) => `${num(v)}%`, lines: [{ values: c.total, tone: "g3", step: true, area: 0.55 }, { values: c.hedge, tone: "light", step: true, area: 0.3, width: 1.6 }] },
         ]}
         tip={(i) => ({ head: day(c.dates[i]), rows: [["S&P 500", num(c.spx[i])], ["Hedge score", num(c.H[i])], ["Hedged with futures", `${num(c.hedge[i])}%`, c.hedge[i] > 0], ["Volatility rule adds", `${num(c.total[i] - c.hedge[i])}%`]] })} />

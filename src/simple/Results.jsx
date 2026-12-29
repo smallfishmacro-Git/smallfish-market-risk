@@ -31,7 +31,7 @@ export function Record({ e, m }) {
             panels={[{ title: "Value, log scale", share: 1.6, scale: "log", domain: [Math.min(...all) * 0.96, Math.max(...all) * 1.05], format: (v) => num(v), lines: [{ values: c.B, tone: "g2", end: "" }, { values: c.A, tone: "light", fish: true, end: "" }] }, { title: "Below the last peak", share: 1, domain: [Math.min(...c.a, ...c.b) - 2, 0], format: (v) => `${num(v)}%`, lines: [{ values: c.b, tone: "g2", area: 0.16 }, { values: c.a, tone: "light" }] }]}
             tip={(i) => ({ head: day(c.dates[i]), rows: [["Model", num(c.A[i]), true], ["Buy and hold", num(c.B[i])], ["Model, below its peak", pc(c.a[i], 0), true], ["Buy and hold, below its peak", pc(c.b[i], 0)]] })} />
         </Section>
-        <Section title="In every large fall" sub="Result from top to bottom"><Pairs loss names={["Model", "Buy and hold"]} format={(v) => (v > 0.5 ? `+${pc(v, 0)}` : pc(v, 0))} rows={storms.map((p) => ({ name: `${p.name.replace("US downgrade, euro crisis", "Euro crisis").replace("Inflation and rate rises", "Rate rises").replace("Flash crash and Greece", "Flash crash")} ${p.start.slice(0, 4)}`, a: p.rows.dynamic, b: p.rows.hold }))} /></Section>
+        <Section title="In every large fall" sub="Result from top to bottom"><Pairs sign={-1} names={["Model", "Buy and hold"]} format={(v) => (v > 0.5 ? `+${pc(v, 0)}` : pc(v, 0))} rows={storms.map((p) => ({ name: `${p.name.replace("US downgrade, euro crisis", "Euro crisis").replace("Inflation and rate rises", "Rate rises").replace("Flash crash and Greece", "Flash crash")} ${p.start.slice(0, 4)}`, a: p.rows.dynamic, b: p.rows.hold }))} /></Section>
       </div>
     </>
   );
