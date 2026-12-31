@@ -1,6 +1,6 @@
 # Market risk
 
-The hedge side of the SmallFishMacro tools: what to do now, how risky the market is, how to hedge, and how well the rules did. Five pages built around charts, with little text. Vite and React 18, deployed by Vercel on every push. `npm run dev`, `npm run build`.
+The hedge side of the SmallFishMacro tools: what to do now, how risky the market is, how to hedge, and how well the rules did. Six pages built around charts, with little text. Vite and React 18, deployed by Vercel on every push. `npm run dev`, `npm run build`.
 
 ## Where the figures come from
 
@@ -11,6 +11,7 @@ Research, forecast and decision live in the repository `market-dashboard`. This 
 | `market_risk_model.json` | `compute_market_risk_model_json.py` | scores, past hedges, similar days, tests |
 | `drawdown_probabilities.json` | `compute_drawdown_probabilities_json.py` | chances of a fall, option prices |
 | `market_risk_center.json` | `compute_market_risk_center_json.py`, decisions in `market_risk_strategy.py` | Command center, instruments, indicators, scenarios |
+| `market_risk_parts.json` | the same script | page Model: every reading, signal and model size for each session since 2000 |
 | `market_risk_evidence.json` | the same script | backtests, any day in the past, indicator history |
 | `short_the_rally.json` | `compute_short_the_rally_json.py` | the rally hedge of version 2.0. The three scripts above read it, the tab Short the Rally (`src/center/ShortTheRally.jsx`) compares 2.0 with 1.0 |
 | `vixy.json`, `risk_regime.json`, `/api/data` | unchanged | Earlier models, header |
@@ -20,8 +21,8 @@ Research, forecast and decision live in the repository `market-dashboard`. This 
 ## Code
 
 - `src/App.jsx`: tabs, addresses (`#hedges`, `#evidence/time`), loading. A tab reads only its own files, and a missing file affects only its tab.
-- `src/simple/`: the five pages, `Today`, `Risk`, `Health` (Trend Health and its backtest), `Hedge` and `Results`, and their small charts (`visuals.jsx`).
-- `src/center/`: the detailed pages behind the footer link "All details and earlier models" (`#center`): `CommandCenter`, `Strategies` (with the calculator), `Playbook`, `Scenarios`, `Evidence`, `Indicators`. `calc.js` holds the arithmetic of the calculator on both levels, `handbook.js` the texts of the strategies and the glossary.
+- `src/simple/`: the six pages, `Today`, `Model` (the four signals on any day, `day.js` holds the rules, and the models compared), `Risk`, `Health` (Trend Health and its backtest), `Hedge` and `Results`, and their small charts (`visuals.jsx`).
+- `src/center/`: the detailed pages behind the footer link "All details and earlier models" (`#details`, an index): `CommandCenter`, `Strategies` (with the calculator), `Playbook`, `Scenarios`, `Evidence`, `Indicators`. `calc.js` holds the arithmetic of the calculator on both levels, `handbook.js` the texts of the strategies and the glossary.
 - `src/HedgeView.jsx`, `src/DrawdownView.jsx`: the parts for scores, past hedges, tests and chances.
 - `src/taillight/`: the design system.
 

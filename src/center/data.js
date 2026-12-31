@@ -15,6 +15,7 @@ const file = (name) => async (force) => {
 };
 export const getCenter = file("market_risk_center.json");
 export const getEvidence = file("market_risk_evidence.json");
+export const getParts = file("market_risk_parts.json");
 export const getModel = file("market_risk_model.json");
 export const getDrawdown = file("drawdown_probabilities.json");
 export const getRally = file("short_the_rally.json");

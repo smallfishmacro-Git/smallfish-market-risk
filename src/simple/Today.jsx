@@ -23,8 +23,9 @@ export function order(a) {
   return a.futures > 0 ? `${text}, move ${p(a.cut)} into bonds` : `${text}, cut stocks to ${left}`;
 }
 
-function Exposure({ a }) {
-  const parts = [[a.stocks, "Stocks", "s"], [a.futures, "Hedged", "h"], [a.cut, "In bonds", "c"]].filter(([v]) => v >= 0.005);
+/** The portfolio as one bar. parts: [[share, name, s | h | c]]. */
+export function Split({ parts: all }) {
+  const parts = all.filter(([v]) => v >= 0.005);
   return <div className="sm-split" role="img" aria-label={parts.map(([v, n]) => `${n} ${p(v)}`).join(", ")}>{parts.map(([v, n, c]) => <span key={n} className={c} style={{ flexGrow: v }}><b>{p(v)}</b>{v >= 0.12 && n}</span>)}</div>;
 }
 
@@ -36,37 +37,19 @@ export function nextClose(r) {
   return null;
 }
 
-/** The hedge rules and the volatility rule, each as today's reading against its level. */
-function Rules({ d, m }) {
-  const r = d.readings, a = d.action, corr = m?.now.corr, below = r.b200 < 0, push = Math.max(r.rates, r.defensive) * 100, tier = r.tier > 0, alert = r.alert > 0, rally = r.rally > 0, brake = r.brake >= 0.05 ? r.brake : 0;
-  const close = [
-    tier && <Meter key="w" name="Breadth weakness" value={r.W * 100} text={num(r.W * 100)} marks={[{ at: 50, label: "closes below 50" }]} />,
-    <Meter key="r" name="RSI, 14 days" value={r.rsi} text={num(r.rsi)} marks={[{ at: 30, label: "closes below 30" }]} />,
-    tier && <Meter key="t" name="Sessions, score hedge" value={r.heldTier} max={70} text={`${r.heldTier} of 63`} marks={[{ at: 63, label: "closes at 63" }]} />,
-    alert && <Meter key="a" name="Sessions, correlation alert" value={r.heldAlert} max={23} text={`${r.heldAlert} of 21`} marks={[{ at: 21, label: "closes at 21" }]} />,
-    rally && <Meter key="p" name="Pressure, rally hedge" value={push} text={num(push)} marks={[{ at: 50, label: "closes below 50" }]} sub="Also closes when the S&P 500 is back above its 200-day average" />,
-  ].filter(Boolean);
+/** The four signals and the size each one asks for. The parts of each are on the page Model. */
+function Signals({ r, a, corr }) {
+  const push = Math.max(r.rates, r.defensive) * 100, brake = r.brake >= 0.05 ? r.brake : 0, top = Math.max(r.tier, r.rally, r.alert, brake), at = (v) => ({ value: v * 100, text: v > 0 ? p(v) : "Off", lit: v > 0 && v === top });
   return (
-    <>
-      <Section title="Opens a hedge" sub="Any one of three">
-        <Meter name="Hedge score" lit={tier} value={r.H} text={`${points(r.H)} points`} marks={[{ at: 50, label: "50" }, { at: 70, label: "70" }]}>
-          <Steps rows={[{ name: "50% hedge", need: "two closes at 50 or more", done: r.tier >= 0.5 ? 2 : r.H >= 50 ? 1 : 0, now: r.tier === 0.5 }, { name: "100% hedge", need: "two closes at 70 or more", done: r.tier >= 1 ? 2 : r.H >= 70 ? 1 : 0, now: r.tier >= 1 }]} />
-        </Meter>
-        <Meter name="Rally hedge" lit={rally} value={push} text={`${points(push)} points`} marks={[{ at: 65, label: "65" }]} sub={`Pressure from yields and sectors. S&P 500 ${num(Math.abs(r.b200) * 100, 1)}% ${below ? "below" : "above"} its 200-day average, must be below`}>
-          <Steps rows={[{ name: "50% hedge", need: "two closes at 65 or more", done: rally ? 2 : r.rallyReady ? 1 : 0, now: rally }]} />
-        </Meter>
-        <Meter name="Correlation alert" lit={alert} text={alert ? "On" : "Off"} sub={corr ? `S&P 500 with VIX ${num(corr.vix, 2)}, VVIX ${num(corr.vvix, 2)}, gold ${num(corr.gold, 2)}. One close opens a 50% hedge` : "One close opens a 50% hedge"} />
-      </Section>
-      {a.futures > 0 && <Section title="Closes it" sub="Any one of these. Until then it is not reduced">{close}</Section>}
-      <Section title="Volatility rule" sub="Lowers stock exposure">
-        <Meter name="S&P 500 volatility, 1 month" value={r.rv21} max={60} text={`${num(r.rv21)}%`} marks={[{ at: 15, label: "cuts above 15%" }]} />
-        <div className="sm-larger">
-          <Meter name="Hedge" lit={a.futures > 0 && a.futures >= brake} value={a.futures * 100} text={p(a.futures)} />
-          <Meter name="Volatility rule" lit={brake > a.futures} value={brake * 100} text={p(brake)} />
-        </div>
-        <p className="sm-line">{a.futures > 0 || brake > 0 ? <>The larger of the two sets the protection: <b>{p(a.total)}</b>.</> : "Neither is active."}</p>
-      </Section>
-    </>
+    <Section title="Four signals" sub="The largest one counts" note={<a href="#model">See every part of each signal</a>}>
+      <Meter name="Hedge score" {...at(r.tier)} sub={`${points(r.H)} points`}>
+        <Steps rows={[{ name: "50% hedge", need: "two closes at 50 or more", done: r.tier >= 0.5 ? 2 : r.H >= 50 ? 1 : 0, now: r.tier === 0.5 }, { name: "100% hedge", need: "two closes at 70 or more", done: r.tier >= 1 ? 2 : r.H >= 70 ? 1 : 0, now: r.tier >= 1 }]} />
+      </Meter>
+      <Meter name="Rally hedge" {...at(r.rally)} sub={`S&P 500 ${num(Math.abs(r.b200) * 100, 1)}% ${r.b200 < 0 ? "below" : "above"} its 200-day average. Pressure ${points(push)}, opens from 65`} />
+      <Meter name="Correlation alert" {...at(r.alert)} sub={corr ? `S&P 500 with VIX ${num(corr.vix, 2)}, VVIX ${num(corr.vvix, 2)}, gold ${num(corr.gold, 2)}` : undefined} />
+      <Meter name="Volatility rule" {...at(brake)} sub={`S&P 500 volatility ${num(r.rv21)}%, acts above 15%`} />
+      <p className="sm-line">Protection today: <b>{p(a.total)}</b>.</p>
+    </Section>
   );
 }
 
@@ -99,11 +82,11 @@ export default function Today({ d, model }) {
       {old > 2 && <p className="mr-old"><Lamp kind="ring" style={{ alignSelf: "center" }} /><span><b className="tl-text">These readings are {old} trading days old.</b> Do not act on them.</span></p>}
       <div className="sm-answer">
         <div><h2>{order(a)}</h2><p>{[`Close of ${dayShort(d.asOf)}`, why && `Set by the ${why}`, a.futures > 0 && start && `Hedged since ${dayShort(start)}`].filter(Boolean).join(" · ")}</p>{next && old <= 2 && <p className="sm-next">{next}</p>}</div>
-        <Exposure a={a} />
+        <Split parts={[[a.stocks, "Stocks", "s"], [a.futures, "Hedged", "h"], [a.cut, "In bonds", "c"]]} />
       </div>
       <div className="tl-cols" style={{ "--cols": "minmax(0, 1.75fr) minmax(0, 1fr)", marginTop: 22 }}>
         <Ready of={model} need={(m) => m.series} waiting="Reading the history" dated>{(m) => <History m={m} />}</Ready>
-        <div className="tl-stack sm-rules"><Rules d={d} m={model.data} /></div>
+        <div className="tl-stack sm-rules"><Signals r={r} a={a} corr={model.data?.now.corr} /></div>
       </div>
     </>
   );
